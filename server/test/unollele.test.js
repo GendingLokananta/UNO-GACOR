@@ -384,7 +384,7 @@ test('UNOLLELE automatically skips when no playable card exists after draw', () 
   engine.drawOne(room, 'p1');
   assert.equal(room.game.currentPlayerId, 'p2');
   assert.equal(room.game.turnHasDrawn, false);
-  assert.throws(() => engine.passTurn(room, 'p2'), /Tidak ada kartu yang bisa dimainkan/);
+  assert.throws(() => engine.passTurn(room, 'p2'), /Ambil 1 kartu terlebih dahulu/);
 });
 
 

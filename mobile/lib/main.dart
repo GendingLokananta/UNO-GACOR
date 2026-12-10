@@ -820,7 +820,7 @@ class GameScreen extends StatelessWidget {
                     Expanded(child: FilledButton.icon(
                       onPressed: !isWinner && pendingUno == controller.myId ? controller.callUno : null,
                       icon: const Icon(Icons.campaign_rounded, size: 18),
-                      label: const Text('BILANG UNO'),
+                      label: const Text('UNO'),
                       style: FilledButton.styleFrom(backgroundColor: yellowCard, foregroundColor: Colors.black, disabledBackgroundColor: Colors.white10, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
                     )),
                     const SizedBox(width: 10),
@@ -868,13 +868,13 @@ class GameScreen extends StatelessWidget {
                   )),
                   const SizedBox(width: 8),
                   Expanded(child: OutlinedButton.icon(
-                    onPressed: myTurn && (game['turnHasDrawn'] == true || playableIds.isNotEmpty) ? controller.passTurn : null,
+                    onPressed: myTurn && game['turnHasDrawn'] == true ? controller.passTurn : null,
                     icon: const Icon(Icons.skip_next_rounded), label: const Text('LEWATI'),
                     style: OutlinedButton.styleFrom(foregroundColor: Colors.white, disabledForegroundColor: Colors.white30, side: const BorderSide(color: Colors.white30), minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
                   )),
                 ]),
                 if (myTurn && playableIds.isNotEmpty)
-                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Kamu bisa memainkan kartu yang cocok atau memilih lewati giliran.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.white54))),
+                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Ambil 1 kartu terlebih dahulu, lalu pilih mainkan kartu atau lewati giliran.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.white54))),
               ],
               if (controller.notice.isNotEmpty) ...[const SizedBox(height: 8), NoticeBanner(text: controller.notice, isError: controller.noticeIsError)],
             ]),

@@ -44,7 +44,7 @@ test('public room state includes its selected game mode', () => {
 });
 
 
-test('UNO call has a 500ms window and spectators may shoot after it expires', () => {
+test('UNO can be called without a deadline and spectators may shoot after 200ms', () => {
   const roomPlayers = players(4);
   const game = createGame(roomPlayers);
   const actor = game.currentPlayerId;
@@ -57,8 +57,8 @@ test('UNO call has a 500ms window and spectators may shoot after it expires', ()
   const room = { code: 'UNO500', gameMode: 'classic', status: 'playing', hostId: roomPlayers[0].id, players: roomPlayers, game };
   playCard(room, actor, 'last-red');
   assert.equal(game.pendingUno, actor);
-  assert.equal(game.pendingUnoDeadline - Date.now() <= 500, true);
-  assert.throws(() => catchUno(room, catcher), /Tunggu/);
+  assert.equal(game.pendingUnoDeadline - Date.now() <= 200, true);
+  assert.throws(() => catchUno(room, catcher), /0,2 detik/);
   game.pendingUnoDeadline = Date.now() - 1;
   game.winnerIds = [catcher]; // catcher is now a spectator but may still shoot UNO.
   assert.doesNotThrow(() => catchUno(room, catcher));
@@ -66,7 +66,7 @@ test('UNO call has a 500ms window and spectators may shoot after it expires', ()
   assert.equal(game.pendingUno, null);
 });
 
-test('player cannot call UNO after the 500ms grace period', () => {
+test('player can call UNO after any amount of time while still holding one card', () => {
   const roomPlayers = players(2);
   const game = createGame(roomPlayers);
   const actor = game.currentPlayerId;
@@ -74,7 +74,8 @@ test('player cannot call UNO after the 500ms grace period', () => {
   game.pendingUno = actor;
   game.pendingUnoDeadline = Date.now() - 1;
   const room = { code: 'UNO-LATE', gameMode: 'classic', status: 'playing', hostId: roomPlayers[0].id, players: roomPlayers, game };
-  assert.throws(() => callUno(room, actor), /Waktu menekan UNO sudah habis/);
+  assert.doesNotThrow(() => callUno(room, actor));
+  assert.equal(game.pendingUno, null);
 });
 
 test('classic deck contains 108 cards', () => {
@@ -118,6 +119,19 @@ test('draw then pass advances the turn', () => {
   assert.equal(room.game.turnHasDrawn, false);
 });
 
+
+
+test('cannot skip before drawing even when a playable card exists', () => {
+  const roomPlayers = players(2);
+  const game = createGame(roomPlayers);
+  const first = game.currentPlayerId;
+  game.currentColor = 'red';
+  game.currentValue = '5';
+  game.hands[first] = [{ id: 'playable-red', color: 'red', value: '6' }];
+  const room = { code: 'NOSKIP', gameMode: 'classic', status: 'playing', hostId: roomPlayers[0].id, players: roomPlayers, game };
+  assert.throws(() => passTurn(room, first), /Ambil 1 kartu terlebih dahulu/);
+  assert.equal(game.currentPlayerId, first);
+});
 
 test('15-second timeout also draws two cards and skips the turn in UNO Classic', () => {
   const roomPlayers = players(2);

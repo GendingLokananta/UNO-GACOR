@@ -33,7 +33,7 @@ const DRAGON_EFFECT_COPIES = Object.freeze({
 const DRAGON_EFFECTS = Object.freeze(Object.keys(DRAGON_EFFECT_COPIES));
 const UNOLLELE_STARTING_HAND = 7;
 const TURN_DURATION_MS = 15_000;
-const UNO_CALL_WINDOW_MS = 500;
+const UNO_CATCH_DELAY_MS = 200;
 const UNOLLELE_DRAGON_COPIES = 4;
 
 function normalizeGameMode(value) {
@@ -360,14 +360,6 @@ function ensureTurn(room, playerId) {
   if (room.game.currentPlayerId !== playerId) throw new Error('Belum giliranmu.');
 }
 
-function resolveUncalledUno(game) {
-  if (!game.pendingUno) return null;
-  const playerId = game.pendingUno;
-  if (game.hands[playerId]) drawCards(game, playerId, 2);
-  game.pendingUno = null;
-  game.pendingUnoDeadline = null;
-  return playerId;
-}
 
 function callUno(room, playerId) {
   const game = room.game;
@@ -377,7 +369,6 @@ function callUno(room, playerId) {
   }
   if (game.pendingUno !== playerId) throw new Error('Belum ada UNO yang perlu kamu konfirmasi.');
   if ((game.hands[playerId] || []).length !== 1) throw new Error('UNO hanya bisa dipanggil saat kartumu tersisa satu.');
-  if (Date.now() > (game.pendingUnoDeadline || 0)) throw new Error('Waktu menekan UNO sudah habis.');
   game.pendingUno = null;
   game.pendingUnoDeadline = null;
   game.lastMove = `${room.players.find((p) => p.id === playerId)?.name || 'Pemain'}: UNO!`;
@@ -387,7 +378,12 @@ function catchUno(room, catcherId) {
   const game = room.game;
   if (room.status !== 'playing' || !game.pendingUno) throw new Error('Tidak ada pemain yang belum memanggil UNO.');
   if (game.pendingUno === catcherId) throw new Error('Kamu tidak bisa menangkap UNO-mu sendiri.');
-  if (Date.now() < (game.pendingUnoDeadline || 0)) throw new Error('Tunggu sampai kesempatan UNO berakhir sebelum menembak.');
+  if (Date.now() < (game.pendingUnoDeadline || 0)) throw new Error('Tunggu 0,2 detik sebelum menembak UNO.');
+  if ((game.hands[game.pendingUno] || []).length !== 1) {
+    game.pendingUno = null;
+    game.pendingUnoDeadline = null;
+    throw new Error('Pemain tersebut sudah tidak berada dalam kondisi UNO.');
+  }
   const targetId = game.pendingUno;
   drawCards(game, targetId, 2);
   game.pendingUno = null;
@@ -399,7 +395,7 @@ function catchUno(room, catcherId) {
 
 function playClassicCard(room, playerId, cardId, chosenColor) {
   const game = room.game;
-  const penalized = game.pendingUno ? resolveUncalledUno(game) : null;
+  const penalized = null;
   const hand = game.hands[playerId];
   const cardIndex = hand.findIndex((card) => card.id === cardId);
   if (cardIndex < 0) throw new Error('Kartu tidak ditemukan di tanganmu.');
@@ -415,6 +411,7 @@ function playClassicCard(room, playerId, cardId, chosenColor) {
   }
 
   hand.splice(cardIndex, 1);
+  if (game.pendingUno === playerId) { game.pendingUno = null; game.pendingUnoDeadline = null; }
   game.discard.push(card);
   game.currentColor = card.color === 'wild' ? chosenColor : card.color;
   game.currentValue = card.value;
@@ -423,7 +420,7 @@ function playClassicCard(room, playerId, cardId, chosenColor) {
 
   const player = room.players.find((p) => p.id === playerId);
   const name = player?.name || 'Pemain';
-  if (hand.length === 1) { game.pendingUno = playerId; game.pendingUnoDeadline = Date.now() + UNO_CALL_WINDOW_MS; }
+  if (hand.length === 1) { game.pendingUno = playerId; game.pendingUnoDeadline = Date.now() + UNO_CATCH_DELAY_MS; }
 
   let steps = 1;
   if (card.value === 'skip') steps = 2;
@@ -444,13 +441,16 @@ function playClassicCard(room, playerId, cardId, chosenColor) {
 
   setNextTurn(room, playerId, steps);
   game.turnDeadline = Date.now() + TURN_DURATION_MS;
-  const label = card.value === 'wild_draw4' ? 'Wild +4'
+  const colorNames = { red: 'MERAH', yellow: 'KUNING', green: 'HIJAU', blue: 'BIRU' };
+  const label = card.value === 'wild_draw4' ? 'WILD +4'
     : card.value === 'draw2' ? '+2'
-    : card.value === 'reverse' ? 'Reverse'
-    : card.value === 'skip' ? 'Skip'
-    : card.value === 'wild' ? 'Wild'
+    : card.value === 'reverse' ? 'REVERSE'
+    : card.value === 'skip' ? 'SKIP'
+    : card.value === 'wild' ? 'WILD'
     : card.value;
-  game.lastMove = `${name} memainkan ${label}`;
+  game.lastMove = card.color === 'wild'
+    ? `${name} memainkan ${label} • mengganti warna menjadi ${colorNames[chosenColor] || chosenColor.toUpperCase()}`
+    : `${name} memainkan ${label} ${colorNames[card.color] || card.color.toUpperCase()}`;
   if (isSpectator(game, playerId)) game.lastMove += ` — ${name} menang dan menjadi spectator`;
   if (penalized) game.lastMove += ' · Penalti UNO +2 diterapkan';
   return { penalized };
@@ -516,7 +516,7 @@ function playUnolleleCard(room, playerId, cardId, options = {}) {
     }
   }
 
-  const penalized = game.pendingUno ? resolveUncalledUno(game) : null;
+  const penalized = null;
   const actualIndex = hand.findIndex((item) => item.id === cardId);
   if (actualIndex < 0) throw new Error('Kartu tidak ditemukan setelah penalti UNO.');
   hand.splice(actualIndex, 1);
@@ -650,7 +650,7 @@ function playUnolleleCard(room, playerId, cardId, options = {}) {
   }
 
   if (card.effect !== 'switch_hand') {
-    if (hand.length === 1) { game.pendingUno = playerId; game.pendingUnoDeadline = Date.now() + UNO_CALL_WINDOW_MS; }
+    if (hand.length === 1) { game.pendingUno = playerId; game.pendingUnoDeadline = Date.now() + UNO_CATCH_DELAY_MS; }
     else if (hand.length !== 1 && game.pendingUno === playerId) { game.pendingUno = null; game.pendingUnoDeadline = null; }
   }
 
@@ -698,7 +698,6 @@ function timeoutTurn(room) {
   const playerId = game.currentPlayerId;
   if (!playerId || !game.hands[playerId]) return false;
 
-  if (game.pendingUno) resolveUncalledUno(game);
   const drawn = drawCards(game, playerId, 2);
   game.turnHasDrawn = false;
   game.drawnCardId = null;
@@ -713,7 +712,6 @@ function drawOne(room, playerId) {
   ensureTurn(room, playerId);
   const game = room.game;
   if (game.turnHasDrawn) throw new Error('Kamu sudah mengambil kartu pada giliran ini.');
-  if (game.pendingUno) resolveUncalledUno(game);
 
   // If the player has no legal move, drawing is automatic and the turn advances.
   // If they do have a legal move, drawing remains optional and they may still
@@ -721,6 +719,10 @@ function drawOne(room, playerId) {
   const hadPlayableCard = getPlayableCards(game, playerId).length > 0;
   const drawnCount = drawCards(game, playerId, 1);
   const hand = game.hands[playerId] || [];
+  if (game.pendingUno === playerId && hand.length !== 1) {
+    game.pendingUno = null;
+    game.pendingUnoDeadline = null;
+  }
   const drawn = hand[hand.length - 1];
   const name = room.players.find((p) => p.id === playerId)?.name || 'Pemain';
 
@@ -745,11 +747,9 @@ function drawOne(room, playerId) {
 function passTurn(room, playerId) {
   ensureTurn(room, playerId);
   const game = room.game;
-  const hasPlayableCard = getPlayableCards(game, playerId).length > 0;
-  if (!game.turnHasDrawn && !hasPlayableCard) {
-    throw new Error('Tidak ada kartu yang bisa dimainkan; giliran akan dilewati otomatis.');
+  if (!game.turnHasDrawn) {
+    throw new Error('Ambil 1 kartu terlebih dahulu sebelum melewati giliran.');
   }
-  if (game.pendingUno) resolveUncalledUno(game);
   game.turnHasDrawn = false;
   game.drawnCardId = null;
   setNextTurn(room, playerId, 1);
@@ -802,7 +802,7 @@ function publicState(room, viewerId) {
     lastMove: game.lastMove,
     pendingUno: game.pendingUno,
     pendingUnoDeadline: game.pendingUnoDeadline || null,
-    unoCallWindowMs: UNO_CALL_WINDOW_MS,
+    unoCatchDelayMs: UNO_CATCH_DELAY_MS,
     turnHasDrawn: currentPlayerTurn && game.turnHasDrawn,
     drawnCardId: currentPlayerTurn ? game.drawnCardId : null,
     playableCardIds: currentPlayerTurn ? getPlayableCards(game, viewerId) : [],
@@ -849,7 +849,7 @@ module.exports = {
   UNOLLELE_STARTING_HAND,
   UNOLLELE_DRAGON_COPIES,
   TURN_DURATION_MS,
-  UNO_CALL_WINDOW_MS,
+  UNO_CATCH_DELAY_MS,
   normalizeGameMode,
   createDeck,
   createUnolleleDeck,
