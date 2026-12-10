@@ -27,7 +27,7 @@ class MusicManager extends ChangeNotifier {
       await _player.setReleaseMode(ReleaseMode.loop);
       await _player.setVolume(0.32);
       // SFX must not request transient audio focus and pause the background music.
-      await _sfxPlayer.setAudioContext(const AudioContext(
+      await _sfxPlayer.setAudioContext(AudioContext(
         android: AudioContextAndroid(audioFocus: AndroidAudioFocus.none),
       ));
       _ready = true;
