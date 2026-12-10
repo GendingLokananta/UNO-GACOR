@@ -1,6 +1,8 @@
-# UNO Party — Android + laptop server
+# UNO Gacor — Android + laptop server
 
-UNO Party adalah game kartu multiplayer untuk Android. Aplikasi Flutter terhubung ke server Node.js menggunakan Socket.IO. Satu room dapat menggunakan mode UNO Classic atau UNOLLELE.
+UNO Gacor adalah game kartu multiplayer untuk Android. Aplikasi Flutter terhubung ke server Node.js menggunakan Socket.IO. Satu room dapat menggunakan mode UNO Classic atau UNOLLELE.
+
+Nama yang tampil di aplikasi dan launcher Android adalah **UNO Gacor**. Identifier internal Flutter `uno_party` tetap dipertahankan agar import dan proses build yang sudah ada tidak rusak.
 
 ## Fitur
 
@@ -67,7 +69,7 @@ Quick Tunnel bersifat sementara untuk testing; alamat berubah saat tunnel dibuat
 1. Push isi proyek ke repository GitHub.
 2. Buka **Actions**.
 3. Pilih **Build Android APK**, lalu **Run workflow**.
-4. Unduh artifact `uno-party-android-apk` setelah workflow sukses.
+4. Unduh artifact `uno-gacor-android-apk` setelah workflow sukses.
 
 APK release belum memakai signing key khusus; cocok untuk pengujian langsung, bukan publikasi Play Store.
 

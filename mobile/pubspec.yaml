@@ -1,7 +1,7 @@
 name: uno_party
 description: UNO GACOR - Multiplayer UNO-style card game
 publish_to: 'none'
-version: 1.4.0+6
+version: 1.0.0+1
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -25,3 +25,6 @@ flutter:
     - assets/audio/lobby_theme.wav
     - assets/audio/game_theme.wav
     - assets/audio/tension_theme.wav
+    - assets/audio/card_play.wav
+    - assets/audio/card_draw.wav
+    - assets/audio/uno_alert.wav

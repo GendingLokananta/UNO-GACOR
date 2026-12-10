@@ -32,7 +32,7 @@ class UnoPartyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'UNO Party',
+      title: 'UNO Gacor',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -212,6 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 22),
                   const Text('UNO GACOR', textAlign: TextAlign.center, style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 2.2)),
+                  const SizedBox(height: 3),
+                  const Text('VERSION 1', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: accentColor, fontWeight: FontWeight.w900, letterSpacing: 2)),
                   const SizedBox(height: 8),
                   const Text('Main kartu bareng teman, kapan saja.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 15)),
                   const SizedBox(height: 32),
@@ -388,6 +390,55 @@ class GameScreen extends StatelessWidget {
   const GameScreen({super.key, required this.controller, required this.music});
   final GameController controller;
   final MusicManager music;
+
+  Future<void> _playDroppedCard(
+    BuildContext context,
+    Map<String, dynamic> card,
+    List<Map<String, dynamic>> hand,
+    Map<String, dynamic> game,
+    List<Map<String, dynamic>> players,
+    bool isUnollele,
+  ) async {
+    final id = card['id']?.toString() ?? '';
+    String? chosenColor;
+    if (card['color'] == 'wild') {
+      chosenColor = await _chooseColor(context);
+      if (chosenColor == null) return;
+    }
+    String? targetPlayerId;
+    String? discardHandCardId;
+    String? reviveCardId;
+    String? blockedElement;
+    if (isUnollele && card['type'] == 'dragon') {
+      switch (card['effect']) {
+        case 'switch_hand':
+          targetPlayerId = await _chooseSwitchTarget(context, players, controller.myId);
+          if (targetPlayerId == null) return;
+          break;
+        case 'discard':
+          if (hand.length > 1) {
+            final choices = hand.where((item) => item['id'] != id).toList();
+            final selected = await _chooseDiscardHandCard(context, choices);
+            if (selected == null) return;
+            if (selected != '__none__') discardHandCardId = selected;
+          }
+          break;
+        case 'revive':
+          if (hand.length > 1) {
+            final pile = (game['discardPile'] as List? ?? []).map((item) => GameController.mapData(item)).toList();
+            reviveCardId = await _chooseReviveCard(context, pile);
+            if (reviveCardId == null) return;
+          }
+          break;
+        case 'block':
+          blockedElement = await _chooseBlockedElement(context);
+          if (blockedElement == null) return;
+          break;
+      }
+    }
+    controller.playCard(id, chosenColor: chosenColor, targetPlayerId: targetPlayerId,
+      discardHandCardId: discardHandCardId, reviveCardId: reviveCardId, blockedElement: blockedElement);
+  }
 
   Future<void> _showCardDescriptions(BuildContext context, bool isUnollele) async {
     final entries = isUnollele
@@ -689,7 +740,7 @@ class GameScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [Text(isUnollele ? 'UNOLLELE' : 'UNO GACOR', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)), const SizedBox(width: 10), Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(7)), child: Text(room['code']?.toString() ?? '', style: const TextStyle(fontSize: 11, letterSpacing: 1.5, color: accentColor, fontWeight: FontWeight.bold)))]),
+        title: Row(children: [Text(isUnollele ? 'UNOLLELE' : 'UNO GACOR', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)), const SizedBox(width: 10), Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(7)), child: Text(room['code']?.toString() ?? '', style: const TextStyle(fontSize: 11, letterSpacing: 1.5, color: accentColor, fontWeight: FontWeight.bold))), const SizedBox(width: 6), const Text('V1', style: TextStyle(fontSize: 10, color: Colors.white54, fontWeight: FontWeight.w900, letterSpacing: 1))]),
         actions: [MusicToggleButton(music: music), IconButton(onPressed: controller.leaveRoom, icon: const Icon(Icons.exit_to_app_rounded), tooltip: 'Keluar permainan')],
       ),
       body: SafeArea(
@@ -699,7 +750,17 @@ class GameScreen extends StatelessWidget {
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
               child: Column(children: [
-                CircularGameTable(
+                if ((game['lastMove']?.toString() ?? '').isNotEmpty)
+                  Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: const Color(0xFF263044), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)), child: Text(game['lastMove'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600))),
+                if (isUnollele && game['blockedElement'] != null)
+                  Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('BLOCK: ${game['blockedElement'].toString().toUpperCase()}', style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 9, fontWeight: FontWeight.w800))),
+                DragTarget<Map<String, dynamic>>(
+                  onWillAcceptWithDetails: (details) => myTurn && playableIds.contains(details.data['id']?.toString()),
+                  onAcceptWithDetails: (details) => _playDroppedCard(context, details.data, hand, game, players, isUnollele),
+                  builder: (context, candidates, rejected) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: candidates.isNotEmpty ? Border.all(color: accentColor, width: 2) : null),
+                    child: CircularGameTable(
                   players: players,
                   turnOrder: (game['turnOrder'] as List? ?? []).map((item) => item.toString()).toList(),
                   myId: controller.myId,
@@ -713,6 +774,7 @@ class GameScreen extends StatelessWidget {
                     isWinner: isWinner,
                     isUnollele: isUnollele,
                     myTurn: myTurn,
+                  ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -733,64 +795,42 @@ class GameScreen extends StatelessWidget {
                             final card = hand[index];
                             final id = card['id']?.toString() ?? '';
                             final canPlay = playableIds.contains(id) && myTurn && room['status'] == 'playing';
+                            final face = CardFace(card: card, width: 72, height: 112, glow: canPlay);
                             return Opacity(
                               opacity: canPlay ? 1 : .48,
-                              child: InkWell(
-                                onTap: canPlay ? () async {
-                                  String? chosenColor;
-                                  if (card['color'] == 'wild') {
-                                    chosenColor = await _chooseColor(context);
-                                    if (chosenColor == null) return;
-                                  }
-                                  String? targetPlayerId;
-                                  String? discardHandCardId;
-                                  String? reviveCardId;
-                                  String? blockedElement;
-                                  if (isUnollele && card['type'] == 'dragon') {
-                                    switch (card['effect']) {
-                                      case 'switch_hand':
-                                        targetPlayerId = await _chooseSwitchTarget(context, players, controller.myId);
-                                        if (targetPlayerId == null) return;
-                                        break;
-                                      case 'discard':
-                                        if (hand.length > 1) {
-                                          final choices = hand.where((item) => item['id'] != id).toList();
-                                          final selected = await _chooseDiscardHandCard(context, choices);
-                                          if (selected == null) return;
-                                          if (selected != '__none__') discardHandCardId = selected;
-                                        }
-                                        break;
-                                      case 'revive':
-                                        if (hand.length > 1) {
-                                          final discardPile = (game['discardPile'] as List? ?? [])
-                                              .map((item) => GameController.mapData(item))
-                                              .toList();
-                                          reviveCardId = await _chooseReviveCard(context, discardPile);
-                                          if (reviveCardId == null) return;
-                                        }
-                                        break;
-                                      case 'block':
-                                        blockedElement = await _chooseBlockedElement(context);
-                                        if (blockedElement == null) return;
-                                        break;
-                                    }
-                                  }
-                                  controller.playCard(
-                                    id,
-                                    chosenColor: chosenColor,
-                                    targetPlayerId: targetPlayerId,
-                                    discardHandCardId: discardHandCardId,
-                                    reviveCardId: reviveCardId,
-                                    blockedElement: blockedElement,
-                                  );
-                                } : null,
-                                borderRadius: BorderRadius.circular(12),
-                                child: CardFace(card: card, width: 72, height: 112, glow: canPlay),
+                              child: LongPressDraggable<Map<String, dynamic>>(
+                                data: card,
+                                maxSimultaneousDrags: canPlay ? 1 : 0,
+                                feedback: Material(color: Colors.transparent, child: Transform.scale(scale: 1.12, child: CardFace(card: card, width: 72, height: 112, glow: true))),
+                                childWhenDragging: Opacity(opacity: .22, child: face),
+                                child: InkWell(
+                                  onTap: canPlay ? () => _playDroppedCard(context, card, hand, game, players, isUnollele) : null,
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: face,
+                                ),
                               ),
                             );
                           },
                         ),
                 ),
+                if (room['status'] == 'playing') ...[
+                  const SizedBox(height: 18),
+                  Row(children: [
+                    Expanded(child: FilledButton.icon(
+                      onPressed: !isWinner && pendingUno == controller.myId ? controller.callUno : null,
+                      icon: const Icon(Icons.campaign_rounded, size: 18),
+                      label: const Text('BILANG UNO'),
+                      style: FilledButton.styleFrom(backgroundColor: yellowCard, foregroundColor: Colors.black, disabledBackgroundColor: Colors.white10, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                    )),
+                    const SizedBox(width: 10),
+                    Expanded(child: FilledButton.icon(
+                      onPressed: pendingUno != null && pendingUno != controller.myId ? controller.catchUno : null,
+                      icon: const Icon(Icons.gps_fixed_rounded, size: 18),
+                      label: const Text('TEMBAK UNO'),
+                      style: FilledButton.styleFrom(backgroundColor: redCard, foregroundColor: Colors.white, disabledBackgroundColor: Colors.white10, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                    )),
+                  ]),
+                ],
               ]),
             ),
           ),
@@ -842,13 +882,6 @@ class GameScreen extends StatelessWidget {
                   ]),
                 if (isUnollele && myTurn)
                   const Padding(padding: EdgeInsets.only(top: 6), child: Text('Kamu boleh mengambil kartu meski masih punya kartu yang bisa dimainkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.white54))),
-              ],
-              if (pendingUno != null && room['status'] == 'playing' && pendingUno != controller.myId) ...[
-                const SizedBox(height: 8),
-                UnoShootButton(key: ValueKey('${pendingUno}_${game['pendingUnoDeadline']}'), onShoot: controller.catchUno),
-              ] else if (pendingUno != null && room['status'] == 'playing' && pendingUno == controller.myId && !isWinner) ...[
-                const SizedBox(height: 8),
-                UnoCallButton(onCall: controller.callUno, key: ValueKey('${pendingUno}_${game['pendingUnoDeadline']}')),
               ],
               if (controller.notice.isNotEmpty) ...[const SizedBox(height: 8), NoticeBanner(text: controller.notice, isError: controller.noticeIsError)],
             ]),
@@ -958,7 +991,7 @@ class GameScreen extends StatelessWidget {
           Column(children: [
             const Text('TOP CARD', style: TextStyle(color: Colors.white54, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8)),
             const SizedBox(height: 3),
-            CardFace(card: topCard, width: 40, height: 58),
+            AnimatedSwitcher(duration: const Duration(milliseconds: 260), transitionBuilder: (child, animation) => ScaleTransition(scale: Tween<double>(begin: .72, end: 1).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack)), child: FadeTransition(opacity: animation, child: child)), child: CardFace(key: ValueKey(topCard['id']?.toString() ?? 'empty'), card: topCard, width: 40, height: 58)),
           ]),
           const SizedBox(width: 8),
           Column(children: [
@@ -978,13 +1011,6 @@ class GameScreen extends StatelessWidget {
         const SizedBox(height: 6),
         TurnCountdown(deadline: (game['turnDeadline'] as num?)?.toInt(), active: !isFinished),
         const SizedBox(height: 4),
-        Text(game['lastMove']?.toString() ?? 'Permainan dimulai', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 10, height: 1.3)),
-        if (isUnollele && topCard.isNotEmpty)
-          Text(_unolleleRuleHint(topCard), maxLines: 3, overflow: TextOverflow.visible, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFD6C1FF), fontSize: 10, height: 1.3)),
-        if (isUnollele && game['blockedElement'] != null)
-          Text('BLOCK: ${game['blockedElement'].toString().toUpperCase()} • sampai giliran pemain pemblokir', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 7, fontWeight: FontWeight.w800, height: 1.15)),
-        if (game['pendingUno'] != null)
-          const Text('UNO BELUM DIPANGGIL!', style: TextStyle(color: accentColor, fontSize: 8, fontWeight: FontWeight.w900)),
       ]),
     );
   }

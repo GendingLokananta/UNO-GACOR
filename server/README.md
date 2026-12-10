@@ -1,4 +1,4 @@
-# UNO Party Server
+# UNO Gacor Server
 
 Node.js + Express + Socket.IO authoritative multiplayer game server.
 

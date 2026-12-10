@@ -6,7 +6,7 @@ if not exist node_modules (
   if errorlevel 1 pause & exit /b 1
 )
 echo.
-echo Menjalankan server UNO Party...
+echo Menjalankan server UNO Gacor...
 echo Jangan tutup jendela ini selama permainan berlangsung.
 echo.
 npm start

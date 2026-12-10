@@ -12,6 +12,10 @@ class MusicManager extends ChangeNotifier {
 
   final GameController _controller;
   final AudioPlayer _player = AudioPlayer();
+  final AudioPlayer _sfxPlayer = AudioPlayer();
+  String? _lastTopCardId;
+  int? _lastDeckCount;
+  String? _lastMove;
   String _activeTrack = 'lobby_theme.wav';
   bool _muted = false;
   bool _ready = false;
@@ -31,6 +35,17 @@ class MusicManager extends ChangeNotifier {
 
   void _handleStateChange() {
     final state = _controller.state;
+    final game = GameController.mapData(state?['game']);
+    final top = GameController.mapData(game['topCard']);
+    final topId = top['id']?.toString();
+    final deckCount = (game['deckCount'] as num?)?.toInt();
+    final move = game['lastMove']?.toString();
+    if (_lastTopCardId != null && topId != null && topId != _lastTopCardId) { unawaited(_playSfx('card_play.wav')); }
+    if (_lastDeckCount != null && deckCount != null && deckCount < _lastDeckCount!) { unawaited(_playSfx('card_draw.wav')); }
+    if (_lastMove != move && move != null && move.toUpperCase().contains('UNO')) { unawaited(_playSfx('uno_alert.wav')); }
+    _lastTopCardId = topId;
+    _lastDeckCount = deckCount;
+    _lastMove = move;
     final room = GameController.mapData(state?['room']);
     final players = (room['players'] as List? ?? [])
         .map((item) => GameController.mapData(item));
@@ -49,6 +64,11 @@ class MusicManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _playSfx(String file) async {
+    if (_muted) return;
+    try { await _sfxPlayer.stop(); await _sfxPlayer.play(AssetSource('audio/$file')); } catch (_) {}
+  }
+
   Future<void> _playActiveTrack() async {
     if (!_ready || _muted) return;
     try {
@@ -63,6 +83,7 @@ class MusicManager extends ChangeNotifier {
     _muted = !_muted;
     if (_muted) {
       await _player.stop();
+      await _sfxPlayer.stop();
     } else {
       await _playActiveTrack();
     }
@@ -73,6 +94,7 @@ class MusicManager extends ChangeNotifier {
   void dispose() {
     _controller.removeListener(_handleStateChange);
     unawaited(_player.dispose());
+    unawaited(_sfxPlayer.dispose());
     super.dispose();
   }
 }

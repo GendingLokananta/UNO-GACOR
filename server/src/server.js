@@ -10,7 +10,7 @@ const roomLifecycle = require('./room_lifecycle');
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.get('/health', (_req, res) => res.json({ ok: true, name: 'UNO Party server' }));
+app.get('/health', (_req, res) => res.json({ ok: true, name: 'UNO Gacor server' }));
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -356,6 +356,6 @@ io.on('connection', (socket) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`UNO Party server berjalan di http://${HOST}:${PORT}`);
+  console.log(`UNO Gacor server berjalan di http://${HOST}:${PORT}`);
   console.log(`Health check: http://localhost:${PORT}/health`);
 });

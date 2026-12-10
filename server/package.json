@@ -1,8 +1,8 @@
 {
-  "name": "uno-party-server",
+  "name": "uno-gacor-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Authoritative multiplayer card-game server for UNO Party",
+  "description": "Authoritative multiplayer card-game server for UNO Gacor",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
