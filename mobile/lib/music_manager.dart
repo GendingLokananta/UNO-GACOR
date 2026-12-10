@@ -26,6 +26,10 @@ class MusicManager extends ChangeNotifier {
     try {
       await _player.setReleaseMode(ReleaseMode.loop);
       await _player.setVolume(0.32);
+      // SFX must not request transient audio focus and pause the background music.
+      await _sfxPlayer.setAudioContext(const AudioContext(
+        android: AudioContextAndroid(audioFocus: AndroidAudioFocus.none),
+      ));
       _ready = true;
       await _playActiveTrack();
     } catch (_) {
@@ -66,7 +70,7 @@ class MusicManager extends ChangeNotifier {
 
   Future<void> _playSfx(String file) async {
     if (_muted) return;
-    try { await _sfxPlayer.stop(); await _sfxPlayer.play(AssetSource('audio/$file')); } catch (_) {}
+    try { await _sfxPlayer.stop(); await _sfxPlayer.play(AssetSource('audio/$file'), mode: PlayerMode.lowLatency); } catch (_) {}
   }
 
   Future<void> _playActiveTrack() async {

@@ -712,40 +712,43 @@ function timeoutTurn(room) {
 function drawOne(room, playerId) {
   ensureTurn(room, playerId);
   const game = room.game;
-  if (game.mode === GAME_MODES.UNOLLELE) {
-    // Drawing is an optional way to end the turn, even when a playable card exists.
-    if (game.pendingUno) resolveUncalledUno(game);
-    const drawn = drawCards(game, playerId, 1);
+  if (game.turnHasDrawn) throw new Error('Kamu sudah mengambil kartu pada giliran ini.');
+  if (game.pendingUno) resolveUncalledUno(game);
+
+  // If the player has no legal move, drawing is automatic and the turn advances.
+  // If they do have a legal move, drawing remains optional and they may still
+  // choose to pass instead of playing a card (same behavior in both modes).
+  const hadPlayableCard = getPlayableCards(game, playerId).length > 0;
+  const drawnCount = drawCards(game, playerId, 1);
+  const hand = game.hands[playerId] || [];
+  const drawn = hand[hand.length - 1];
+  const name = room.players.find((p) => p.id === playerId)?.name || 'Pemain';
+
+  if (!hadPlayableCard) {
     game.turnHasDrawn = false;
     game.drawnCardId = null;
     setNextTurn(room, playerId, 1);
     game.turnDeadline = Date.now() + TURN_DURATION_MS;
-    const name = room.players.find((p) => p.id === playerId)?.name || 'Pemain';
-    game.lastMove = drawn > 0
-      ? `${name} mengambil 1 kartu; giliran dilewati`
-      : `${name} tidak dapat mengambil kartu; giliran dilewati`;
-    return drawn;
+    game.lastMove = drawnCount > 0
+      ? `${name} tidak memiliki kartu yang cocok, mengambil 1 kartu; giliran dilewati`
+      : `${name} tidak memiliki kartu yang cocok; giliran dilewati`;
+    return drawn || null;
   }
 
-  if (game.turnHasDrawn) throw new Error('Kamu sudah mengambil kartu pada giliran ini.');
-  if (game.pendingUno) resolveUncalledUno(game);
-  drawCards(game, playerId, 1);
-  const hand = game.hands[playerId];
-  const drawn = hand[hand.length - 1];
   game.turnHasDrawn = true;
   game.drawnCardId = drawn?.id || null;
   game.turnDeadline = Date.now() + TURN_DURATION_MS;
-  game.lastMove = `${room.players.find((p) => p.id === playerId)?.name || 'Pemain'} mengambil 1 kartu`;
+  game.lastMove = `${name} mengambil 1 kartu; bisa bermain atau melewati giliran`;
   return drawn || null;
 }
 
 function passTurn(room, playerId) {
   ensureTurn(room, playerId);
   const game = room.game;
-  if (game.mode === GAME_MODES.UNOLLELE) {
-    throw new Error('Dalam UNOLLELE, giliran langsung dilewati setelah mengambil kartu.');
+  const hasPlayableCard = getPlayableCards(game, playerId).length > 0;
+  if (!game.turnHasDrawn && !hasPlayableCard) {
+    throw new Error('Tidak ada kartu yang bisa dimainkan; giliran akan dilewati otomatis.');
   }
-  if (!game.turnHasDrawn) throw new Error('Ambil kartu terlebih dahulu sebelum melewati giliran.');
   if (game.pendingUno) resolveUncalledUno(game);
   game.turnHasDrawn = false;
   game.drawnCardId = null;
@@ -803,9 +806,7 @@ function publicState(room, viewerId) {
     turnHasDrawn: currentPlayerTurn && game.turnHasDrawn,
     drawnCardId: currentPlayerTurn ? game.drawnCardId : null,
     playableCardIds: currentPlayerTurn ? getPlayableCards(game, viewerId) : [],
-    canDraw: currentPlayerTurn && (game.mode === GAME_MODES.UNOLLELE
-      ? true
-      : !game.turnHasDrawn),
+    canDraw: currentPlayerTurn && !game.turnHasDrawn,
     turnDeadline: game.turnDeadline,
     turnDurationMs: TURN_DURATION_MS,
     turnOrder: [...game.order],

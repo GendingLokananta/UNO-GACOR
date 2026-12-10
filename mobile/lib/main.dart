@@ -860,29 +860,21 @@ class GameScreen extends StatelessWidget {
                   ),
                 )
               else ...[
-                if (isUnollele)
-                  SizedBox(width: double.infinity, child: FilledButton.icon(
+                Row(children: [
+                  Expanded(child: FilledButton.icon(
                     onPressed: myTurn && game['canDraw'] == true ? controller.drawCard : null,
-                    icon: const Icon(Icons.add_card_rounded),
-                    label: const Text('AMBIL 1 KARTU  •  LEWATI GILIRAN'),
-                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFFB58BFF), foregroundColor: const Color(0xFF211D29), disabledBackgroundColor: Colors.white12, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-                  ))
-                else
-                  Row(children: [
-                    Expanded(child: FilledButton.icon(
-                      onPressed: myTurn && game['turnHasDrawn'] != true ? controller.drawCard : null,
-                      icon: const Icon(Icons.add_card_rounded), label: const Text('AMBIL KARTU'),
-                      style: FilledButton.styleFrom(backgroundColor: accentColor, foregroundColor: Colors.black, disabledBackgroundColor: Colors.white12, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-                    )),
-                    const SizedBox(width: 8),
-                    Expanded(child: OutlinedButton.icon(
-                      onPressed: myTurn && game['turnHasDrawn'] == true ? controller.passTurn : null,
-                      icon: const Icon(Icons.skip_next_rounded), label: const Text('LEWATI'),
-                      style: OutlinedButton.styleFrom(foregroundColor: Colors.white, disabledForegroundColor: Colors.white30, side: const BorderSide(color: Colors.white30), minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-                    )),
-                  ]),
-                if (isUnollele && myTurn)
-                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Kamu boleh mengambil kartu meski masih punya kartu yang bisa dimainkan.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.white54))),
+                    icon: const Icon(Icons.add_card_rounded), label: const Text('AMBIL 1 KARTU'),
+                    style: FilledButton.styleFrom(backgroundColor: isUnollele ? const Color(0xFFB58BFF) : accentColor, foregroundColor: isUnollele ? const Color(0xFF211D29) : Colors.black, disabledBackgroundColor: Colors.white12, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                  )),
+                  const SizedBox(width: 8),
+                  Expanded(child: OutlinedButton.icon(
+                    onPressed: myTurn && (game['turnHasDrawn'] == true || playableIds.isNotEmpty) ? controller.passTurn : null,
+                    icon: const Icon(Icons.skip_next_rounded), label: const Text('LEWATI'),
+                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, disabledForegroundColor: Colors.white30, side: const BorderSide(color: Colors.white30), minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+                  )),
+                ]),
+                if (myTurn && playableIds.isNotEmpty)
+                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Kamu bisa memainkan kartu yang cocok atau memilih lewati giliran.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.white54))),
               ],
               if (controller.notice.isNotEmpty) ...[const SizedBox(height: 8), NoticeBanner(text: controller.notice, isError: controller.noticeIsError)],
             ]),

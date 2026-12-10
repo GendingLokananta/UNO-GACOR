@@ -304,7 +304,7 @@ test('Dragon +1 All gives one card to all other active players but not its user'
   assert.match(room.game.lastMove, /Dragon \+1 All/);
 });
 
-test('UNOLLELE draw is allowed even with a valid card and immediately skips the turn', () => {
+test('UNOLLELE draw with a valid card lets the player choose to pass', () => {
   const room = roomWith({
     top: number('top-fire-5', 'fire', 5),
     hand: [number('valid-water', 'water', 1)],
@@ -312,9 +312,12 @@ test('UNOLLELE draw is allowed even with a valid card and immediately skips the 
   });
   engine.drawOne(room, 'p1');
   assert.equal(room.game.hands.p1.length, 2);
+  assert.equal(room.game.currentPlayerId, 'p1');
+  assert.equal(room.game.turnHasDrawn, true);
+  assert.equal(room.game.drawnCardId, 'draw-card');
+  engine.passTurn(room, 'p1');
   assert.equal(room.game.currentPlayerId, 'p2');
   assert.equal(room.game.turnHasDrawn, false);
-  assert.equal(room.game.drawnCardId, null);
 });
 
 test('15-second timeout gives the active player two cards and skips their turn', () => {
@@ -372,16 +375,16 @@ test('multiplayer room broadcasts the same active card and turn while keeping ha
   assert.equal(p2State.game.pendingUno, 'p1');
 });
 
-test('UNOLLELE does not offer a separate pass action after draw', () => {
+test('UNOLLELE automatically skips when no playable card exists after draw', () => {
   const room = roomWith({
     top: number('top-fire-5', 'fire', 5),
     hand: [number('invalid-fire-2', 'fire', 2)],
     deck: [number('draw-card', 'electric', 3)],
   });
   engine.drawOne(room, 'p1');
-  assert.throws(() => engine.passTurn(room, 'p1'), /Belum giliranmu/);
-  // Player 2 is now active, but pass_turn is not part of UNOLLELE.
-  assert.throws(() => engine.passTurn(room, 'p2'), /langsung dilewati/);
+  assert.equal(room.game.currentPlayerId, 'p2');
+  assert.equal(room.game.turnHasDrawn, false);
+  assert.throws(() => engine.passTurn(room, 'p2'), /Tidak ada kartu yang bisa dimainkan/);
 });
 
 
