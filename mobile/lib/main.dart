@@ -777,6 +777,7 @@ class GameScreen extends StatelessWidget {
                   ),
                   ),
                 ),
+                ),
                 const SizedBox(height: 12),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   const Text('KARTUMU', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
