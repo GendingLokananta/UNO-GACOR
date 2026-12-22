@@ -4,16 +4,19 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'arcade_theme.dart';
 import 'game_controller.dart';
 import 'music_manager.dart';
 
-const Color pageColor = Color(0xFF10131D);
-const Color panelColor = Color(0xFF1C2230);
-const Color accentColor = Color(0xFFFFD447);
-const Color redCard = Color(0xFFE44747);
-const Color yellowCard = Color(0xFFFFC928);
-const Color greenCard = Color(0xFF22A66A);
-const Color blueCard = Color(0xFF3679E8);
+// Alias warna lama agar dialog di bawah tetap kompatibel; nilainya kini
+// mengikuti palet arcade dari redesign.
+const Color pageColor = Arcade.bg;
+const Color panelColor = Arcade.panel;
+const Color accentColor = Arcade.yellow;
+const Color redCard = Color(0xFFFF4D6D);
+const Color yellowCard = Color(0xFFFFE600);
+const Color greenCard = Color(0xFF3DFF8B);
+const Color blueCard = Color(0xFF38B6FF);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,21 +37,7 @@ class UnoPartyApp extends StatelessWidget {
     return MaterialApp(
       title: 'UNO Gacor',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: pageColor,
-        colorScheme: ColorScheme.fromSeed(seedColor: accentColor, brightness: Brightness.dark),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(backgroundColor: pageColor, foregroundColor: Colors.white),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xFF252C3B),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF343D50))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: accentColor, width: 1.5)),
-          labelStyle: const TextStyle(color: Colors.white70),
-        ),
-      ),
+      theme: Arcade.theme(),
       home: AnimatedBuilder(
         animation: controller,
         builder: (context, _) {
@@ -151,25 +140,29 @@ class _HomeScreenState extends State<HomeScreen> {
     required IconData icon,
     required Color color,
   }) {
-    return Material(
-      color: const Color(0xFF252C3B),
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        onTap: () => Navigator.pop(sheetContext, mode),
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            Container(width: 48, height: 48, decoration: BoxDecoration(color: color.withOpacity(.16), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 27)),
-            const SizedBox(width: 13),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .7)),
-              const SizedBox(height: 3),
-              Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-            ])),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white54, size: 25),
-          ]),
-        ),
+    return GestureDetector(
+      onTap: () => Navigator.pop(sheetContext, mode),
+      child: PixelPanel(
+        edge: color,
+        shadow: color,
+        padding: const EdgeInsets.all(14),
+        child: Row(children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            color: color,
+            child: Icon(icon, color: Arcade.ink, size: 26),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: Arcade.pixel(size: 11, color: color, height: 1.6)),
+              Text(subtitle, style: Arcade.vt(size: 19, color: Arcade.muted, height: 1.1)),
+            ]),
+          ),
+          Icon(Icons.chevron_right_rounded, color: color, size: 28),
+        ]),
       ),
     );
   }
@@ -187,86 +180,121 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final controller = widget.controller;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(alignment: Alignment.centerRight, child: MusicToggleButton(music: widget.music)),
-                  const SizedBox(height: 2),
-                  Center(
-                    child: Container(
-                      width: 112,
-                      height: 112,
-                      decoration: BoxDecoration(
-                        color: accentColor,
-                        borderRadius: BorderRadius.circular(34),
-                        boxShadow: [BoxShadow(color: accentColor.withOpacity(.22), blurRadius: 35, spreadRadius: 2)],
-                      ),
-                      child: const Icon(Icons.style_rounded, size: 62, color: Color(0xFF25202B)),
+      body: ArcadeBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Align(alignment: Alignment.centerRight, child: MusicToggleButton(music: widget.music)),
+                    const SizedBox(height: 8),
+                    Text('UNO', textAlign: TextAlign.center, style: Arcade.pixel(size: 36, color: Arcade.cyan, height: 1.3)),
+                    Text(
+                      'GACOR',
+                      textAlign: TextAlign.center,
+                      style: Arcade.pixel(size: 36, color: Arcade.yellow, height: 1.3)
+                          .copyWith(shadows: const [Shadow(color: Arcade.pink, offset: Offset(4, 4))]),
                     ),
-                  ),
-                  const SizedBox(height: 22),
-                  const Text('UNO GACOR', textAlign: TextAlign.center, style: TextStyle(fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 2.2)),
-                  const SizedBox(height: 3),
-                  const Text('VERSION 1', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: accentColor, fontWeight: FontWeight.w900, letterSpacing: 2)),
-                  const SizedBox(height: 8),
-                  const Text('Main kartu bareng teman, kapan saja.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 15)),
-                  const SizedBox(height: 32),
-                  TextField(
-                    controller: _name,
-                    maxLength: 18,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'Nickname', prefixIcon: Icon(Icons.person_outline), counterText: ''),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _server,
-                    keyboardType: TextInputType.url,
-                    decoration: const InputDecoration(labelText: 'Alamat server laptop', prefixIcon: Icon(Icons.dns_outlined), hintText: 'https://alamat-tunnel-kamu'),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text('Semua pemain harus memakai alamat server yang sama. Jalankan server di laptop terlebih dahulu.', style: TextStyle(color: Colors.white54, fontSize: 12, height: 1.4)),
-                  const SizedBox(height: 22),
-                  FilledButton.icon(
-                    onPressed: controller.busy ? null : _create,
-                    icon: const Icon(Icons.add_rounded),
-                    label: const Text('BUAT ROOM'),
-                    style: FilledButton.styleFrom(backgroundColor: accentColor, foregroundColor: const Color(0xFF211D29), minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .7)),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(children: const [Expanded(child: Divider(color: Colors.white24)), Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('ATAU', style: TextStyle(color: Colors.white38, fontSize: 11, fontWeight: FontWeight.bold))), Expanded(child: Divider(color: Colors.white24))]),
-                  const SizedBox(height: 20),
-                  TextField(
-                    controller: _code,
-                    maxLength: 6,
-                    textCapitalization: TextCapitalization.characters,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 6),
-                    decoration: const InputDecoration(labelText: 'Kode room teman', counterText: '', hintText: 'ABC123'),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: controller.busy ? null : _join,
-                    icon: const Icon(Icons.login_rounded),
-                    label: const Text('GABUNG ROOM'),
-                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white30), minimumSize: const Size.fromHeight(52), textStyle: const TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                  if (controller.busy) ...[
-                    const SizedBox(height: 18),
-                    const Center(child: CircularProgressIndicator(color: accentColor)),
+                    const SizedBox(height: 12),
+                    Text(
+                      '2–8 PEMAIN · MABAR BARENG TEMAN',
+                      textAlign: TextAlign.center,
+                      style: Arcade.vt(size: 22, color: Arcade.muted),
+                    ),
+                    const SizedBox(height: 26),
+                    PixelPanel(
+                      shadow: Arcade.cyan,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        TextField(
+                          controller: _name,
+                          maxLength: 18,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'NAMA PEMAIN',
+                            prefixIcon: Icon(Icons.person_outline),
+                            counterText: '',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        TextField(
+                          controller: _server,
+                          keyboardType: TextInputType.url,
+                          decoration: const InputDecoration(
+                            labelText: 'ALAMAT SERVER',
+                            prefixIcon: Icon(Icons.dns_outlined),
+                            hintText: 'https://alamat-tunnel-kamu',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Semua pemain pakai alamat server yang sama. Pastikan server dan tunnel sedang aktif.',
+                          style: Arcade.vt(size: 18, color: Arcade.muted, height: 1.1),
+                        ),
+                      ]),
+                    ),
+                    const SizedBox(height: 24),
+                    PixelButton(
+                      label: 'BUAT ROOM BARU',
+                      icon: Icons.add_rounded,
+                      onPressed: controller.busy ? null : _create,
+                      color: Arcade.yellow,
+                      shadowColor: Arcade.pink,
+                      height: 58,
+                      fontSize: 12,
+                    ),
+                    const SizedBox(height: 22),
+                    Row(children: [
+                      Expanded(child: Container(height: 2, color: Arcade.muted)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('ATAU', style: Arcade.vt(size: 20, color: Arcade.muted)),
+                      ),
+                      Expanded(child: Container(height: 2, color: Arcade.muted)),
+                    ]),
+                    const SizedBox(height: 22),
+                    TextField(
+                      controller: _code,
+                      maxLength: 6,
+                      textCapitalization: TextCapitalization.characters,
+                      textAlign: TextAlign.center,
+                      style: Arcade.pixel(size: 16, color: Arcade.yellow, height: 1.6),
+                      decoration: const InputDecoration(
+                        labelText: 'KODE ROOM TEMAN',
+                        counterText: '',
+                        hintText: 'ABC123',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    PixelButton(
+                      label: 'GABUNG ROOM',
+                      icon: Icons.login_rounded,
+                      onPressed: controller.busy ? null : _join,
+                      color: Arcade.bg,
+                      textColor: Arcade.white,
+                      shadowColor: Arcade.cyan,
+                      height: 54,
+                      fontSize: 11,
+                    ),
+                    if (controller.busy) ...[
+                      const SizedBox(height: 18),
+                      const Center(child: CircularProgressIndicator(color: Arcade.cyan)),
+                    ],
+                    if (controller.notice.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      NoticeBanner(text: controller.notice, isError: controller.noticeIsError),
+                    ],
+                    const SizedBox(height: 26),
+                    Text(
+                      'Host bebas mulai tanpa menunggu 8 slot penuh.',
+                      textAlign: TextAlign.center,
+                      style: Arcade.vt(size: 19, color: Arcade.muted),
+                    ),
                   ],
-                  if (controller.notice.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    NoticeBanner(text: controller.notice, isError: controller.noticeIsError),
-                  ],
-                  const SizedBox(height: 28),
-                  const Text('2–8 pemain  •  Host bebas mulai tanpa menunggu 8 slot penuh', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 12)),
-                ],
+                ),
               ),
             ),
           ),
@@ -282,6 +310,60 @@ class LobbyScreen extends StatelessWidget {
   final MusicManager music;
 
 
+  Widget _playerSlot(Map<String, dynamic> player, Object? hostId) {
+    final name = player['name']?.toString() ?? 'Player';
+    final online = player['connected'] == true;
+    final isHostPlayer = player['id'] == hostId;
+    final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();
+    return PixelPanel(
+      edge: isHostPlayer ? Arcade.yellow : Arcade.cyan,
+      shadow: null,
+      padding: const EdgeInsets.all(10),
+      child: Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          color: _avatarColor(name),
+          child: Text(initial, style: Arcade.pixel(size: 14, color: Arcade.ink, height: 1)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Arcade.vt(size: 22, height: 1)),
+            Text(
+              isHostPlayer ? 'HOST' : (online ? 'siap' : 'offline'),
+              style: Arcade.vt(
+                size: 17,
+                color: isHostPlayer ? Arcade.yellow : (online ? Arcade.green : Arcade.muted),
+                height: 1,
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _emptySlot() {
+    return PixelPanel(
+      edge: Arcade.disabled,
+      shadow: null,
+      padding: const EdgeInsets.all(10),
+      child: Row(children: [
+        Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(border: Border.all(color: Arcade.disabled, width: 2)),
+          child: Text('?', style: Arcade.pixel(size: 14, color: Arcade.muted, height: 1)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(child: Text('KOSONG · menunggu…', maxLines: 2, style: Arcade.vt(size: 18, color: Arcade.muted, height: 1))),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final room = controller.room;
@@ -290,94 +372,114 @@ class LobbyScreen extends StatelessWidget {
     final canStart = isHost && players.where((p) => p['connected'] == true).length >= 2;
     final gameMode = (room['gameMode'] ?? 'classic').toString();
     final isUnollele = gameMode == 'unollele';
+    final modeColor = isUnollele ? Arcade.purple : Arcade.yellow;
+    final emptySlots = math.max(0, 8 - players.length);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ROOM LOBBY', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        title: Text(isUnollele ? 'MODE UNOLLELE' : 'MODE UNO', style: Arcade.pixel(size: 12, color: modeColor)),
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: controller.leaveRoom),
-        actions: [MusicToggleButton(music: music), IconButton(tooltip: 'Keluar room', onPressed: controller.leaveRoom, icon: const Icon(Icons.exit_to_app_rounded))],
+        actions: [
+          MusicToggleButton(music: music),
+          IconButton(tooltip: 'Keluar room', onPressed: controller.leaveRoom, icon: const Icon(Icons.exit_to_app_rounded)),
+        ],
       ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: isUnollele ? const Color(0xFF33264A) : const Color(0xFF3A3420),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: isUnollele ? const Color(0xFF8F6BC4) : accentColor.withOpacity(.45)),
-                  ),
-                  child: Row(children: [
-                    Icon(isUnollele ? Icons.auto_awesome_rounded : Icons.style_rounded, color: isUnollele ? const Color(0xFFB58BFF) : accentColor),
-                    const SizedBox(width: 10),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(isUnollele ? 'MODE UNOLLELE' : 'MODE UNO', style: TextStyle(color: isUnollele ? const Color(0xFFD6C1FF) : accentColor, fontWeight: FontWeight.w900, letterSpacing: .8)),
-                      Text(isUnollele ? 'Elemental • Weakness • Dragon' : 'Aturan UNO klasik', style: const TextStyle(color: Colors.white60, fontSize: 11)),
-                    ])),
-                  ]),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white10)),
-                  child: Column(children: [
-                    const Text('KODE ROOM', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, letterSpacing: 2)),
-                    const SizedBox(height: 8),
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Text(room['code']?.toString() ?? '------', style: const TextStyle(fontSize: 34, letterSpacing: 7, fontWeight: FontWeight.w900, color: accentColor)),
-                      IconButton(onPressed: () {
-                        Clipboard.setData(ClipboardData(text: room['code']?.toString() ?? ''));
-                        controller.setNotice('Kode room disalin. Kirim ke temanmu.');
-                      }, icon: const Icon(Icons.copy_rounded, color: Colors.white70)),
-                    ]),
-                    const Text('Bagikan kode ini ke teman yang mau bermain.', style: TextStyle(color: Colors.white54, fontSize: 12)),
-                  ]),
-                ),
-                const SizedBox(height: 24),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('PEMAIN', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                  Text('${players.length}/8', style: const TextStyle(color: accentColor, fontWeight: FontWeight.w900)),
-                ]),
-                const SizedBox(height: 12),
-                ...players.map((player) => Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                    decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(15)),
-                    child: Row(children: [
-                      CircleAvatar(backgroundColor: _avatarColor(player['name']?.toString() ?? ''), child: Text((player['name']?.toString() ?? '?').characters.first.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.black))),
-                      const SizedBox(width: 12),
-                      Expanded(child: Text(player['name']?.toString() ?? 'Player', style: const TextStyle(fontWeight: FontWeight.w700))),
-                      if (player['id'] == room['hostId']) const Padding(padding: EdgeInsets.only(right: 8), child: Text('HOST', style: TextStyle(color: accentColor, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1))),
-                      Icon(player['connected'] == true ? Icons.circle : Icons.circle_outlined, size: 10, color: player['connected'] == true ? greenCard : Colors.white30),
-                      const SizedBox(width: 6),
-                      Text(player['connected'] == true ? 'Online' : 'Offline', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+      body: ArcadeBackground(
+        child: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  PixelPanel(
+                    shadow: Arcade.pink,
+                    padding: const EdgeInsets.all(18),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Text('KODE ROOM', textAlign: TextAlign.center, style: Arcade.vt(size: 22, color: Arcade.muted)),
+                      const SizedBox(height: 10),
+                      Text(
+                        room['code']?.toString() ?? '------',
+                        textAlign: TextAlign.center,
+                        style: Arcade.pixel(size: 28, color: Arcade.yellow).copyWith(letterSpacing: 4),
+                      ),
+                      const SizedBox(height: 14),
+                      PixelButton(
+                        label: 'SALIN KODE',
+                        icon: Icons.copy_rounded,
+                        color: Arcade.cyan,
+                        shadowColor: Arcade.pink,
+                        height: 46,
+                        fontSize: 10,
+                        onPressed: () {
+                          Clipboard.setData(ClipboardData(text: room['code']?.toString() ?? ''));
+                          controller.setNotice('Kode room disalin. Kirim ke temanmu.');
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Bagikan kode ini ke teman yang mau bermain.',
+                        textAlign: TextAlign.center,
+                        style: Arcade.vt(size: 18, color: Arcade.muted),
+                      ),
                     ]),
                   ),
-                )),
-                const SizedBox(height: 8),
-                Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF252B37), borderRadius: BorderRadius.circular(14)), child: const Text('Permainan bisa dimulai saat minimal 2 pemain sudah masuk. Tidak perlu menunggu sampai 8 pemain.', style: TextStyle(color: Colors.white70, height: 1.4, fontSize: 13))),
-                const SizedBox(height: 20),
-                if (isUnollele)
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(color: const Color(0xFF33264A), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF8F6BC4).withOpacity(.5))),
-                    child: const Text('UNOLLELE: elemental & weakness, 10 kartu Colorless 10, 10 efek Dragon, serta sistem spectator hingga pemain terakhir kalah.', style: TextStyle(color: Color(0xFFE2D5FF), height: 1.45, fontSize: 12)),
+                  const SizedBox(height: 22),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    Text('PLAYER SELECT', style: Arcade.pixel(size: 10)),
+                    Text('${players.length} / 8', style: Arcade.pixel(size: 10, color: Arcade.yellow)),
+                  ]),
+                  const SizedBox(height: 12),
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 2.4,
+                    children: [
+                      ...players.map((player) => _playerSlot(player, room['hostId'])),
+                      ...List.generate(emptySlots, (_) => _emptySlot()),
+                    ],
                   ),
-                if (isHost)
-                  FilledButton.icon(
-                    onPressed: canStart ? controller.startGame : null,
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('MULAI PERMAINAN'),
-                    style: FilledButton.styleFrom(backgroundColor: isUnollele ? const Color(0xFFB58BFF) : accentColor, foregroundColor: const Color(0xFF211D29), minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .8)),
-                  )
-                else
-                  const Padding(padding: EdgeInsets.all(12), child: Text('Menunggu host memulai permainan…', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54))),
-                if (controller.notice.isNotEmpty) ...[const SizedBox(height: 12), NoticeBanner(text: controller.notice, isError: controller.noticeIsError)],
-              ],
+                  const SizedBox(height: 14),
+                  PixelPanel(
+                    color: isUnollele ? const Color(0xFF241A3D) : Arcade.panel,
+                    edge: modeColor,
+                    shadow: null,
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      isUnollele
+                          ? 'UNOLLELE: elemental & weakness, 10 kartu Colorless 10, 10 efek Dragon, serta spectator sampai pemain terakhir kalah.'
+                          : 'Permainan bisa dimulai saat minimal 2 pemain sudah masuk. Tidak perlu menunggu sampai 8 pemain.',
+                      style: Arcade.vt(size: 19, color: Arcade.muted, height: 1.1),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  if (isHost)
+                    PixelButton(
+                      label: 'MULAI PERMAINAN',
+                      icon: Icons.play_arrow_rounded,
+                      onPressed: canStart ? controller.startGame : null,
+                      color: isUnollele ? Arcade.purple : Arcade.green,
+                      shadowColor: Arcade.pink,
+                      height: 60,
+                      fontSize: 12,
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Text(
+                        'Menunggu host memulai permainan…',
+                        textAlign: TextAlign.center,
+                        style: Arcade.vt(size: 22, color: Arcade.muted),
+                      ),
+                    ),
+                  if (controller.notice.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    NoticeBanner(text: controller.notice, isError: controller.noticeIsError),
+                  ],
+                ],
+              ),
             ),
           ),
         ),
@@ -737,213 +839,287 @@ class GameScreen extends StatelessWidget {
     final loser = players.where((player) => player['id'] == loserId).firstOrNull;
     final loserName = loser?['name']?.toString() ?? 'Pemain';
     final onlinePlayerCount = players.where((player) => player['connected'] == true).length;
+    final modeColor = isUnollele ? Arcade.purple : Arcade.yellow;
+    final playing = room['status'] == 'playing';
+    final finished = room['status'] == 'finished';
 
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [Text(isUnollele ? 'UNOLLELE' : 'UNO GACOR', style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)), const SizedBox(width: 10), Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: panelColor, borderRadius: BorderRadius.circular(7)), child: Text(room['code']?.toString() ?? '', style: const TextStyle(fontSize: 11, letterSpacing: 1.5, color: accentColor, fontWeight: FontWeight.bold))), const SizedBox(width: 6), const Text('V1', style: TextStyle(fontSize: 10, color: Colors.white54, fontWeight: FontWeight.w900, letterSpacing: 1))]),
-        actions: [MusicToggleButton(music: music), IconButton(onPressed: controller.leaveRoom, icon: const Icon(Icons.exit_to_app_rounded), tooltip: 'Keluar permainan')],
+        toolbarHeight: 60,
+        title: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(isUnollele ? 'MODE UNOLLELE' : 'MODE UNO', style: Arcade.pixel(size: 11, color: modeColor)),
+          Text('ROOM ${room['code'] ?? ''}', style: Arcade.vt(size: 18, color: Arcade.muted, height: 1)),
+        ]),
+        actions: [
+          MusicToggleButton(music: music),
+          IconButton(onPressed: controller.leaveRoom, icon: const Icon(Icons.exit_to_app_rounded), tooltip: 'Keluar permainan'),
+        ],
       ),
-      body: SafeArea(
-        child: Stack(children: [
-          Column(children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-              child: Column(children: [
-                if ((game['lastMove']?.toString() ?? '').isNotEmpty)
-                  Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7), decoration: BoxDecoration(color: const Color(0xFF263044), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white12)), child: Text(game['lastMove'].toString(), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600))),
-                if (isUnollele && game['blockedElement'] != null)
-                  Padding(padding: const EdgeInsets.only(bottom: 5), child: Text('BLOCK: ${game['blockedElement'].toString().toUpperCase()}', style: const TextStyle(color: Color(0xFFFF9B9B), fontSize: 9, fontWeight: FontWeight.w800))),
-                DragTarget<Map<String, dynamic>>(
-                  onWillAcceptWithDetails: (details) => myTurn && playableIds.contains(details.data['id']?.toString()),
-                  onAcceptWithDetails: (details) => _playDroppedCard(context, details.data, hand, game, players, isUnollele),
-                  builder: (context, candidates, rejected) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: candidates.isNotEmpty ? Border.all(color: accentColor, width: 2) : null),
-                    child: CircularGameTable(
-                  players: players,
-                  turnOrder: (game['turnOrder'] as List? ?? []).map((item) => item.toString()).toList(),
-                  myId: controller.myId,
-                  currentPlayerId: game['currentPlayerId']?.toString() ?? '',
-                  direction: (game['direction'] as num?)?.toInt() ?? 1,
-                  center: _buildTableCenter(
-                    game: game,
-                    topCard: topCard,
-                    currentPlayerName: currentPlayer?['name']?.toString() ?? 'PEMAIN',
-                    isFinished: room['status'] == 'finished',
-                    isWinner: isWinner,
-                    isUnollele: isUnollele,
-                    myTurn: myTurn,
-                  ),
-                  ),
-                ),
-                ),
-                const SizedBox(height: 12),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Text('KARTUMU', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-                  Text('${hand.length} kartu', style: const TextStyle(color: Colors.white54, fontSize: 12)),
-                ]),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 132,
-                  child: hand.isEmpty
-                      ? Center(child: Text(isWinner ? 'Kamu sudah menang — sekarang menjadi spectator.' : 'Tidak ada kartu di tangan.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54)))
-                      : ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: hand.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 7),
-                          itemBuilder: (context, index) {
-                            final card = hand[index];
-                            final id = card['id']?.toString() ?? '';
-                            final canPlay = playableIds.contains(id) && myTurn && room['status'] == 'playing';
-                            final face = CardFace(card: card, width: 72, height: 112, glow: canPlay);
-                            return Opacity(
-                              opacity: canPlay ? 1 : .48,
-                              child: LongPressDraggable<Map<String, dynamic>>(
-                                data: card,
-                                maxSimultaneousDrags: canPlay ? 1 : 0,
-                                feedback: Material(color: Colors.transparent, child: Transform.scale(scale: 1.12, child: CardFace(card: card, width: 72, height: 112, glow: true))),
-                                childWhenDragging: Opacity(opacity: .22, child: face),
-                                child: InkWell(
-                                  onTap: canPlay ? () => _playDroppedCard(context, card, hand, game, players, isUnollele) : null,
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: face,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                if (room['status'] == 'playing') ...[
-                  const SizedBox(height: 18),
-                  Row(children: [
-                    Expanded(child: FilledButton.icon(
-                      onPressed: !isWinner && pendingUno == controller.myId ? controller.callUno : null,
-                      icon: const Icon(Icons.campaign_rounded, size: 18),
-                      label: const Text('UNO'),
-                      style: FilledButton.styleFrom(backgroundColor: yellowCard, foregroundColor: Colors.black, disabledBackgroundColor: Colors.white10, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-                    )),
-                    const SizedBox(width: 10),
-                    Expanded(child: FilledButton.icon(
-                      onPressed: pendingUno != null && pendingUno != controller.myId ? controller.catchUno : null,
-                      icon: const Icon(Icons.gps_fixed_rounded, size: 18),
-                      label: const Text('TEMBAK UNO'),
-                      style: FilledButton.styleFrom(backgroundColor: redCard, foregroundColor: Colors.white, disabledBackgroundColor: Colors.white10, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(54), textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
-                    )),
-                  ]),
-                ],
-              ]),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-            decoration: const BoxDecoration(color: Color(0xFF181D29), border: Border(top: BorderSide(color: Colors.white10))),
-            child: Column(children: [
-              if (room['status'] == 'playing') ...[
-                SizedBox(width: double.infinity, child: OutlinedButton.icon(
-                  onPressed: () => _showCardDescriptions(context, isUnollele),
-                  icon: const Icon(Icons.info_outline_rounded, size: 18),
-                  label: const Text('DESKRIPSI KARTU'),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white30), minimumSize: const Size.fromHeight(38), textStyle: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .7)),
-                )),
-                const SizedBox(height: 8),
-              ],
-              if (room['status'] == 'finished')
-                const SizedBox.shrink()
-              else if (isWinner)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10),
-                  child: Text(
-                    'KAMU MENANG! Kamu sekarang menjadi spectator sampai permainan selesai.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: accentColor, fontSize: 12, fontWeight: FontWeight.w800),
-                  ),
-                )
-              else ...[
-                Row(children: [
-                  Expanded(child: FilledButton.icon(
-                    onPressed: myTurn && game['canDraw'] == true ? controller.drawCard : null,
-                    icon: const Icon(Icons.add_card_rounded), label: const Text('AMBIL 1 KARTU'),
-                    style: FilledButton.styleFrom(backgroundColor: isUnollele ? const Color(0xFFB58BFF) : accentColor, foregroundColor: isUnollele ? const Color(0xFF211D29) : Colors.black, disabledBackgroundColor: Colors.white12, disabledForegroundColor: Colors.white30, minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-                  )),
-                  const SizedBox(width: 8),
-                  Expanded(child: OutlinedButton.icon(
-                    onPressed: myTurn && game['turnHasDrawn'] == true ? controller.passTurn : null,
-                    icon: const Icon(Icons.skip_next_rounded), label: const Text('LEWATI'),
-                    style: OutlinedButton.styleFrom(foregroundColor: Colors.white, disabledForegroundColor: Colors.white30, side: const BorderSide(color: Colors.white30), minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-                  )),
-                ]),
-                if (myTurn && playableIds.isNotEmpty)
-                  const Padding(padding: EdgeInsets.only(top: 6), child: Text('Ambil 1 kartu terlebih dahulu, lalu pilih mainkan kartu atau lewati giliran.', textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: Colors.white54))),
-              ],
-              if (controller.notice.isNotEmpty) ...[const SizedBox(height: 8), NoticeBanner(text: controller.notice, isError: controller.noticeIsError)],
-            ]),
-          ),
-          ]),
-          if (room['status'] == 'finished')
-            Positioned.fill(
-              child: ColoredBox(
-                color: Colors.black.withOpacity(.76),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 340),
-                    child: Container(
-                      margin: const EdgeInsets.all(22),
-                      padding: const EdgeInsets.fromLTRB(22, 26, 22, 20),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF2B2636), Color(0xFF171B27)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: const Color(0xFFFF7777), width: 1.5),
-                        boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 30, spreadRadius: 2)],
-                      ),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.sentiment_very_dissatisfied_rounded, color: Color(0xFFFF7777), size: 46),
-                        const SizedBox(height: 10),
-                        Text(
-                          '$loserName KALAH',
+      body: ArcadeBackground(
+        child: SafeArea(
+          child: Stack(children: [
+            Column(children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    if ((game['lastMove']?.toString() ?? '').isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(color: Arcade.panel, border: Border.all(color: Arcade.cyan, width: 2)),
+                        child: Text(
+                          game['lastMove'].toString(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Color(0xFFFF7777), fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 1),
+                          style: Arcade.vt(size: 19, color: Arcade.muted, height: 1.1),
                         ),
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: controller.connected && onlinePlayerCount >= 2 ? controller.restartGame : null,
-                            icon: const Icon(Icons.replay_rounded),
-                            label: const Text('MAIN ULANG'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: accentColor,
-                              foregroundColor: Colors.black,
-                              disabledBackgroundColor: Colors.white12,
-                              disabledForegroundColor: Colors.white30,
-                              minimumSize: const Size.fromHeight(50),
-                              textStyle: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .7),
+                      ),
+                    if (isUnollele && game['blockedElement'] != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text(
+                          'BLOCK: ${game['blockedElement'].toString().toUpperCase()}',
+                          textAlign: TextAlign.center,
+                          style: Arcade.pixel(size: 9, color: Arcade.pink),
+                        ),
+                      ),
+                    DragTarget<Map<String, dynamic>>(
+                      onWillAcceptWithDetails: (details) => myTurn && playableIds.contains(details.data['id']?.toString()),
+                      onAcceptWithDetails: (details) => _playDroppedCard(context, details.data, hand, game, players, isUnollele),
+                      builder: (context, candidates, rejected) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: candidates.isNotEmpty ? Arcade.yellow : Colors.transparent, width: 3),
+                        ),
+                        child: CircularGameTable(
+                          players: players,
+                          turnOrder: (game['turnOrder'] as List? ?? []).map((item) => item.toString()).toList(),
+                          myId: controller.myId,
+                          currentPlayerId: game['currentPlayerId']?.toString() ?? '',
+                          direction: (game['direction'] as num?)?.toInt() ?? 1,
+                          center: _buildTableCenter(
+                            game: game,
+                            topCard: topCard,
+                            currentPlayerName: currentPlayer?['name']?.toString() ?? 'PEMAIN',
+                            isFinished: finished,
+                            isWinner: isWinner,
+                            isUnollele: isUnollele,
+                            myTurn: myTurn,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text('KARTUMU', style: Arcade.pixel(size: 10, color: Arcade.cyan)),
+                      Text('${hand.length} KARTU', style: Arcade.vt(size: 19, color: Arcade.muted)),
+                    ]),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 128,
+                      child: hand.isEmpty
+                          ? Center(
+                              child: Text(
+                                isWinner ? 'Kamu sudah menang — sekarang menjadi spectator.' : 'Tidak ada kartu di tangan.',
+                                textAlign: TextAlign.center,
+                                style: Arcade.vt(size: 20, color: Arcade.muted),
+                              ),
+                            )
+                          : ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: hand.length,
+                              separatorBuilder: (_, __) => const SizedBox(width: 6),
+                              itemBuilder: (context, index) {
+                                final card = hand[index];
+                                final id = card['id']?.toString() ?? '';
+                                final canPlay = playableIds.contains(id) && myTurn && playing;
+                                final face = CardFace(card: card, width: 66, height: 98, glow: canPlay);
+                                return Opacity(
+                                  opacity: canPlay ? 1 : .48,
+                                  child: LongPressDraggable<Map<String, dynamic>>(
+                                    data: card,
+                                    maxSimultaneousDrags: canPlay ? 1 : 0,
+                                    feedback: Material(
+                                      color: Colors.transparent,
+                                      child: Transform.scale(scale: 1.12, child: CardFace(card: card, width: 66, height: 98, glow: true)),
+                                    ),
+                                    childWhenDragging: Opacity(opacity: .22, child: face),
+                                    child: InkWell(
+                                      onTap: canPlay ? () => _playDroppedCard(context, card, hand, game, players, isUnollele) : null,
+                                      child: face,
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
+                    ),
+                    if (playing) ...[
+                      const SizedBox(height: 16),
+                      Row(children: [
+                        Expanded(
+                          child: PixelButton(
+                            label: 'UNO!',
+                            icon: Icons.campaign_rounded,
+                            onPressed: !isWinner && pendingUno == controller.myId ? controller.callUno : null,
+                            color: Arcade.yellow,
+                            shadowColor: Arcade.pink,
+                            height: 52,
+                            fontSize: 11,
                           ),
                         ),
-                        if (onlinePlayerCount < 2)
-                          const Padding(
-                            padding: EdgeInsets.only(top: 8),
-                            child: Text('Minimal 2 pemain harus online untuk memulai ulang.', textAlign: TextAlign.center, style: TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: PixelButton(
+                            label: 'TEMBAK UNO',
+                            icon: Icons.gps_fixed_rounded,
+                            onPressed: pendingUno != null && pendingUno != controller.myId ? controller.catchUno : null,
+                            color: Arcade.danger,
+                            textColor: Arcade.white,
+                            shadowColor: Arcade.cyan,
+                            height: 52,
+                            fontSize: 9,
                           ),
-                        const SizedBox(height: 6),
-                        TextButton.icon(
-                          onPressed: controller.leaveRoom,
-                          icon: const Icon(Icons.home_rounded, size: 17),
-                          label: const Text('KELUAR KE BERANDA'),
-                          style: TextButton.styleFrom(foregroundColor: Colors.white70),
                         ),
                       ]),
+                    ],
+                  ]),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+                decoration: const BoxDecoration(
+                  color: Arcade.panel,
+                  border: Border(top: BorderSide(color: Arcade.white, width: 3)),
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (playing) ...[
+                    PixelButton(
+                      label: 'DESKRIPSI KARTU',
+                      icon: Icons.info_outline_rounded,
+                      onPressed: () => _showCardDescriptions(context, isUnollele),
+                      color: Arcade.bg,
+                      textColor: Arcade.cyan,
+                      shadowColor: Arcade.cyan,
+                      height: 42,
+                      fontSize: 9,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (finished)
+                    const SizedBox.shrink()
+                  else if (isWinner)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                        'KAMU MENANG! Kamu sekarang menjadi spectator sampai permainan selesai.',
+                        textAlign: TextAlign.center,
+                        style: Arcade.vt(size: 22, color: Arcade.green, height: 1.1),
+                      ),
+                    )
+                  else ...[
+                    Row(children: [
+                      Expanded(
+                        child: PixelButton(
+                          label: 'AMBIL 1 KARTU',
+                          icon: Icons.add_card_rounded,
+                          onPressed: myTurn && game['canDraw'] == true ? controller.drawCard : null,
+                          color: modeColor,
+                          shadowColor: Arcade.pink,
+                          fontSize: 9,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: PixelButton(
+                          label: 'LEWATI',
+                          icon: Icons.skip_next_rounded,
+                          onPressed: myTurn && game['turnHasDrawn'] == true ? controller.passTurn : null,
+                          color: Arcade.bg,
+                          textColor: Arcade.white,
+                          shadowColor: Arcade.cyan,
+                          fontSize: 9,
+                        ),
+                      ),
+                    ]),
+                    if (myTurn && playableIds.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          'Ambil 1 kartu dulu, lalu mainkan kartu atau lewati giliran.',
+                          textAlign: TextAlign.center,
+                          style: Arcade.vt(size: 18, color: Arcade.muted),
+                        ),
+                      ),
+                  ],
+                  if (controller.notice.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    NoticeBanner(text: controller.notice, isError: controller.noticeIsError),
+                  ],
+                ]),
+              ),
+            ]),
+            if (finished)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black.withOpacity(.8),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 340),
+                      child: Padding(
+                        padding: const EdgeInsets.all(22),
+                        child: PixelPanel(
+                          edge: Arcade.pink,
+                          shadow: Arcade.pink,
+                          padding: const EdgeInsets.fromLTRB(20, 24, 20, 18),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const Icon(Icons.sentiment_very_dissatisfied_rounded, color: Arcade.pink, size: 46),
+                              const SizedBox(height: 12),
+                              Text(
+                                '$loserName KALAH',
+                                textAlign: TextAlign.center,
+                                style: Arcade.pixel(size: 13, color: Arcade.pink, height: 1.6),
+                              ),
+                              const SizedBox(height: 22),
+                              PixelButton(
+                                label: 'MAIN ULANG',
+                                icon: Icons.replay_rounded,
+                                onPressed: controller.connected && onlinePlayerCount >= 2 ? controller.restartGame : null,
+                                color: Arcade.green,
+                                shadowColor: Arcade.cyan,
+                                height: 52,
+                                fontSize: 10,
+                              ),
+                              if (onlinePlayerCount < 2)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Text(
+                                    'Minimal 2 pemain harus online untuk memulai ulang.',
+                                    textAlign: TextAlign.center,
+                                    style: Arcade.vt(size: 18, color: Arcade.yellow),
+                                  ),
+                                ),
+                              const SizedBox(height: 8),
+                              TextButton.icon(
+                                onPressed: controller.leaveRoom,
+                                icon: const Icon(Icons.home_rounded, size: 17),
+                                label: Text('KELUAR KE BERANDA', style: Arcade.pixel(size: 9, color: Arcade.muted)),
+                                style: TextButton.styleFrom(foregroundColor: Arcade.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-        ]),
+          ]),
+        ),
       ),
     );
   }
@@ -957,55 +1133,51 @@ class GameScreen extends StatelessWidget {
     required bool isUnollele,
     required bool myTurn,
   }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF1C2D37), Color(0xFF17232E)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white24, width: 1.2),
-        boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 14, offset: Offset(0, 5))],
+    final turnLabel = isFinished
+        ? 'SELESAI'
+        : (isWinner ? 'SPECTATOR' : (myTurn ? 'GILIRANMU' : currentPlayerName.toUpperCase()));
+    final turnColor = isFinished || isWinner || myTurn ? Arcade.yellow : Arcade.white;
+    final reversed = game['direction'] == -1;
+    return Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+      Text(
+        turnLabel,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: Arcade.pixel(size: 9, color: turnColor),
       ),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-        Text(
-          isFinished ? 'PERMAINAN SELESAI' : (isWinner ? 'SPECTATOR' : (myTurn ? 'GILIRANMU' : currentPlayerName.toUpperCase())),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: isFinished || isWinner || myTurn ? accentColor : Colors.white70, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8),
-        ),
-        const SizedBox(height: 6),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Column(children: [
-            Container(width: 36, height: 54, decoration: BoxDecoration(color: const Color(0xFF30384A), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white24)), child: const Icon(Icons.style_rounded, color: accentColor, size: 25)),
-            const SizedBox(height: 3),
-            Text('PILE ${game['deckCount'] ?? 0}', style: const TextStyle(color: Colors.white60, fontSize: 8, fontWeight: FontWeight.bold)),
-          ]),
-          const SizedBox(width: 8),
-          Column(children: [
-            const Text('TOP CARD', style: TextStyle(color: Colors.white54, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8)),
-            const SizedBox(height: 3),
-            AnimatedSwitcher(duration: const Duration(milliseconds: 260), transitionBuilder: (child, animation) => ScaleTransition(scale: Tween<double>(begin: .72, end: 1).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack)), child: FadeTransition(opacity: animation, child: child)), child: CardFace(key: ValueKey(topCard['id']?.toString() ?? 'empty'), card: topCard, width: 40, height: 58)),
-          ]),
-          const SizedBox(width: 8),
-          Column(children: [
-            Icon(
-              game['direction'] == -1 ? Icons.rotate_left_rounded : Icons.rotate_right_rounded,
-              color: Colors.white70,
-              size: 26,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              game['direction'] == -1 ? 'BERLAWANAN ARAH' : 'SEARAH JARUM JAM',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white54, fontSize: 6.5, fontWeight: FontWeight.bold),
-            ),
-          ]),
+      const SizedBox(height: 8),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Column(children: [
+          Container(
+            width: 40,
+            height: 58,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: Arcade.panel, border: Border.all(color: Arcade.white, width: 3)),
+            child: Text('${game['deckCount'] ?? 0}', style: Arcade.pixel(size: 11, color: Arcade.cyan)),
+          ),
+          const SizedBox(height: 4),
+          Text('AMBIL', style: Arcade.vt(size: 16, color: Arcade.muted, height: 1)),
         ]),
-        const SizedBox(height: 6),
-        TurnCountdown(deadline: (game['turnDeadline'] as num?)?.toInt(), active: !isFinished),
-        const SizedBox(height: 4),
+        const SizedBox(width: 10),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          transitionBuilder: (child, animation) => ScaleTransition(
+            scale: Tween<double>(begin: .72, end: 1).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutBack)),
+            child: FadeTransition(opacity: animation, child: child),
+          ),
+          child: CardFace(key: ValueKey(topCard['id']?.toString() ?? 'empty'), card: topCard, width: 50, height: 74),
+        ),
+        const SizedBox(width: 10),
+        Column(children: [
+          Icon(reversed ? Icons.rotate_left_rounded : Icons.rotate_right_rounded, color: Arcade.cyan, size: 26),
+          const SizedBox(height: 4),
+          Text(reversed ? 'BALIK' : 'SEARAH', style: Arcade.vt(size: 16, color: Arcade.muted, height: 1)),
+        ]),
       ]),
-    );
+      const SizedBox(height: 6),
+      TurnCountdown(deadline: (game['turnDeadline'] as num?)?.toInt(), active: !isFinished),
+    ]);
   }
 }
 
@@ -1091,34 +1263,26 @@ class CircularGameTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 310,
+      height: 330,
       width: double.infinity,
       child: LayoutBuilder(builder: (context, constraints) {
         final width = constraints.maxWidth;
-        const height = 310.0;
-        final seatWidth = players.length >= 7 ? 76.0 : players.length >= 5 ? 84.0 : 94.0;
-        const seatHeight = 54.0;
+        const height = 330.0;
+        final seatWidth = players.length >= 7 ? 64.0 : players.length >= 5 ? 72.0 : 80.0;
+        const seatHeight = 82.0;
         final centerX = width / 2;
         final centerY = height / 2;
-        final radiusX = width * .48;
-        final radiusY = height * .42;
+        final radiusX = width * .42;
+        final radiusY = height * .40;
         final ids = turnOrder.isNotEmpty ? turnOrder : players.map((player) => player['id'].toString()).toList();
         final myIndex = ids.indexOf(myId);
         final count = ids.length;
         final widgets = <Widget>[];
 
-        widgets.add(Positioned.fill(child: Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 7),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFF153D37),
-              borderRadius: BorderRadius.circular(170),
-              border: Border.all(color: const Color(0xFF4B8E75), width: 2),
-              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 12, spreadRadius: 1)],
-            ),
-            child: Padding(padding: const EdgeInsets.all(9), child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(160), border: Border.all(color: Colors.white.withOpacity(.08), width: 1.2))),),
-          ),
-        )));
+        widgets.add(Positioned.fromRect(
+          rect: Rect.fromCenter(center: Offset(centerX, centerY), width: radiusX * 2, height: radiusY * 2),
+          child: DashedRing(color: Arcade.pink),
+        ));
 
         final centerWidth = math.min(width * .46, 190.0).toDouble();
         widgets.add(Positioned(left: centerX - centerWidth / 2, top: centerY - 75, width: centerWidth, height: 150, child: center));
@@ -1161,23 +1325,46 @@ class PlayerSeat extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = player['name']?.toString() ?? 'Player';
     final spectator = player['isSpectator'] == true;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-      decoration: BoxDecoration(
-        color: spectator ? const Color(0xFF26382F) : (isCurrent ? const Color(0xFF4A4529) : const Color(0xFF202A35)),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: spectator ? greenCard : (isCurrent ? accentColor : Colors.white24), width: isCurrent || spectator ? 2 : 1),
-        boxShadow: isCurrent ? [const BoxShadow(color: Color(0x66FFD447), blurRadius: 10)] : null,
+    final online = player['connected'] == true;
+    final ring = spectator
+        ? Arcade.green
+        : (isCurrent ? Arcade.yellow : (isMe ? Arcade.cyan : Arcade.white));
+    final size = compact ? 38.0 : 44.0;
+    final label = spectator ? '${isMe ? 'KAMU' : name} · MENANG' : (isMe ? 'KAMU' : name);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: _avatarColor(name),
+          border: Border.all(color: ring, width: 3),
+          boxShadow: isCurrent ? const [BoxShadow(color: Arcade.yellow, blurRadius: 12)] : null,
+        ),
+        child: Text(
+          name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+          style: Arcade.pixel(size: compact ? 12 : 14, color: Arcade.ink, height: 1),
+        ),
       ),
-      child: Row(children: [
-        CircleAvatar(radius: compact ? 10 : 12, backgroundColor: _avatarColor(name), child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), style: TextStyle(fontSize: compact ? 9 : 10, color: Colors.black, fontWeight: FontWeight.w900))),
-        const SizedBox(width: 4),
-        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(spectator ? '${isMe ? 'KAMU' : name} • MENANG' : (isMe ? 'KAMU' : name), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 8 : 9, fontWeight: FontWeight.w900, color: spectator ? greenCard : (isCurrent ? accentColor : Colors.white))),
-          Text(spectator ? 'SPECTATOR' : '${player['cardCount'] ?? 0} kartu${player['connected'] == true ? '' : ' • offline'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 8, color: Colors.white60)),
-        ])),
-      ]),
-    );
+      const SizedBox(height: 3),
+      Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: Arcade.vt(
+          size: 16,
+          color: isCurrent ? Arcade.yellow : (spectator ? Arcade.green : Arcade.white),
+          height: 1,
+        ),
+      ),
+      Text(
+        spectator ? 'SPECTATOR' : '${player['cardCount'] ?? 0} kartu${online ? '' : ' · offline'}',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Arcade.vt(size: 14, color: Arcade.muted, height: 1),
+      ),
+    ]);
   }
 }
 
@@ -1253,6 +1440,14 @@ class CardFace extends StatelessWidget {
     return _buildClassicCard();
   }
 
+  BoxDecoration _frame(Color color) => BoxDecoration(
+        color: color,
+        border: Border.all(color: glow ? Arcade.white : Arcade.ink, width: 3),
+        boxShadow: [
+          BoxShadow(color: glow ? Arcade.yellow : Colors.black, offset: const Offset(3, 3)),
+        ],
+      );
+
   Widget _buildUnolleleCard() {
     final element = card['element']?.toString() ?? 'colorless';
     final isDragon = card['type'] == 'dragon' || element == 'dragon';
@@ -1265,42 +1460,64 @@ class CardFace extends StatelessWidget {
       'draw_two' => '+2',
       'reroll' => 'REROLL 4',
       'switch_hand' => 'SWITCH',
-      'draw_one_all' => '+1 OTHERS',
+      'draw_one_all' => '+1 ALL',
       'discard' => 'DISCARD',
-      'reset_all' => 'RESET ALL',
+      'reset_all' => 'RESET',
       'revive' => 'REVIVE',
       'block' => 'BLOCK',
       _ => 'DRAGON',
     };
     final icon = isDragon ? Icons.auto_awesome_rounded : _elementIcon(element);
+    final ink = color.computeLuminance() < .36 ? Colors.white : Arcade.ink;
 
     return Container(
       width: width,
       height: height,
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, color.withOpacity(.72), const Color(0xFF171923)]),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: glow ? Colors.white : Colors.white70, width: glow ? 2.2 : 1),
-        boxShadow: glow ? [BoxShadow(color: color.withOpacity(.65), blurRadius: 12, spreadRadius: 1)] : const [],
-      ),
-      child: Stack(children: [
-        Positioned(right: -10, top: 12, child: Icon(icon, size: width * .72, color: Colors.white.withOpacity(.10))),
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(isDragon ? 'DRAGON' : element.toUpperCase(), maxLines: 1, overflow: TextOverflow.clip, style: TextStyle(color: Colors.white, fontSize: width * .115, fontWeight: FontWeight.w900, letterSpacing: .35)),
-          Expanded(child: Center(child: isDragon
-            ? Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: width * .36, color: Colors.white),
-                const SizedBox(height: 3),
-                FittedBox(fit: BoxFit.scaleDown, child: Text(effectLabel, style: TextStyle(color: Colors.white, fontSize: width * .18, fontWeight: FontWeight.w900))),
-              ])
-            : Stack(alignment: Alignment.center, children: [
-                Container(width: width * .64, height: height * .60, decoration: BoxDecoration(color: Colors.white.withOpacity(.91), borderRadius: BorderRadius.circular(40), border: Border.all(color: Colors.black.withOpacity(.12), width: 1.2))),
-                Text(number, style: TextStyle(color: color.computeLuminance() < .36 ? color : Colors.black87, fontSize: width * .48, fontWeight: FontWeight.w900, height: 1)),
-              ]))),
-          Text(isDragon ? 'UNIQUE EFFECT' : 'UNOLLELE', textAlign: TextAlign.center, maxLines: 1, style: TextStyle(color: Colors.white.withOpacity(.9), fontSize: width * .085, fontWeight: FontWeight.w800, letterSpacing: .25)),
-        ]),
-        Positioned(right: 1, top: 0, child: Text(isDragon ? 'D' : number, style: TextStyle(color: Colors.white, fontSize: width * .12, fontWeight: FontWeight.w900))),
+      padding: EdgeInsets.all(width * .06),
+      decoration: _frame(color),
+      child: Column(children: [
+        Text(
+          isDragon ? 'DRAGON' : element.toUpperCase(),
+          maxLines: 1,
+          overflow: TextOverflow.clip,
+          style: Arcade.pixel(size: width * .095, color: ink, height: 1.3),
+        ),
+        Expanded(
+          child: Center(
+            child: isDragon
+                ? Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(icon, size: width * .36, color: ink),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(effectLabel, style: Arcade.pixel(size: width * .11, color: ink, height: 1.2)),
+                    ),
+                  ])
+                : Container(
+                    width: width * .72,
+                    height: height * .46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: Arcade.white, border: Border.all(color: Arcade.ink, width: 2)),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        number,
+                        style: Arcade.pixel(
+                          size: width * .36,
+                          color: color.computeLuminance() < .36 ? color : Arcade.ink,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+        ),
+        Text(
+          isDragon ? 'EFEK UNIK' : 'UNOLLELE',
+          maxLines: 1,
+          textAlign: TextAlign.center,
+          style: Arcade.vt(size: width * .17, color: ink, height: 1),
+        ),
       ]),
     );
   }
@@ -1312,38 +1529,46 @@ class CardFace extends StatelessWidget {
       'wild' => 'WILD',
       'wild_draw4' => '+4',
       'draw2' => '+2',
-      'reverse' => '↔',
-      'skip' => '⊘',
+      'reverse' => 'REV',
+      'skip' => 'SKIP',
       _ => value,
     };
+    final ink = color.computeLuminance() < .45 ? Colors.white : Arcade.ink;
+    final big = label.length > 2 ? width * .17 : width * .32;
     return Container(
       width: width,
       height: height,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: glow ? Colors.white : Colors.white70, width: glow ? 2 : 1),
-        boxShadow: glow ? [BoxShadow(color: color.withOpacity(.55), blurRadius: 10, spreadRadius: 1)] : const [],
-      ),
+      padding: EdgeInsets.all(width * .07),
+      decoration: _frame(color),
       child: Stack(children: [
-        Align(alignment: Alignment.center, child: Transform.rotate(angle: -.22, child: Container(width: width * .65, height: height * .67, decoration: BoxDecoration(color: Colors.white.withOpacity(.92), borderRadius: BorderRadius.circular(50)), child: Center(child: Text(label, style: TextStyle(color: color.computeLuminance() < .45 ? color : Colors.black, fontSize: width * .27, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Colors.black12, blurRadius: 1)])))))),
-        Positioned(left: 3, top: 1, child: Text(label, style: TextStyle(color: color.computeLuminance() < .45 ? Colors.white : Colors.black, fontSize: width * .16, fontWeight: FontWeight.w900))),
-        Positioned(right: 3, bottom: 1, child: Transform.rotate(angle: 3.14159, child: Text(label, style: TextStyle(color: color.computeLuminance() < .45 ? Colors.white : Colors.black, fontSize: width * .16, fontWeight: FontWeight.w900)))),
+        Positioned(left: 1, top: 0, child: Text(label, style: Arcade.pixel(size: width * .12, color: ink, height: 1.2))),
+        Center(
+          child: Container(
+            width: width * .8,
+            height: height * .42,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: Arcade.white, border: Border.all(color: Arcade.ink, width: 2)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label, style: Arcade.pixel(size: big, color: color.computeLuminance() < .45 ? color : Arcade.ink, height: 1)),
+            ),
+          ),
+        ),
+        Positioned(right: 1, bottom: 0, child: Text(label, style: Arcade.pixel(size: width * .12, color: ink, height: 1.2))),
       ]),
     );
   }
 }
 
 Color _elementColor(String element) => switch (element) {
-  'fire' => const Color(0xFFDB492F),
-  'water' => const Color(0xFF247BC3),
-  'grass' => const Color(0xFF29945D),
-  'electric' => const Color(0xFFE0AD20),
-  'ground' => const Color(0xFF8B6543),
-  'colorless' => const Color(0xFF737B89),
-  'dragon' => const Color(0xFF7043A5),
-  _ => const Color(0xFF737B89),
+  'fire' => const Color(0xFFFF5A36),
+  'water' => const Color(0xFF38B6FF),
+  'grass' => const Color(0xFF3DFF8B),
+  'electric' => const Color(0xFFFFE600),
+  'ground' => const Color(0xFFC68B59),
+  'colorless' => const Color(0xFF8A90B8),
+  'dragon' => const Color(0xFFB57BFF),
+  _ => const Color(0xFF8A90B8),
 };
 
 IconData _elementIcon(String element) => switch (element) {
@@ -1382,11 +1607,15 @@ class NoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = isError ? Arcade.pink : Arcade.green;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
-      decoration: BoxDecoration(color: isError ? const Color(0xFF4A262B) : const Color(0xFF1D463B), borderRadius: BorderRadius.circular(12)),
-      child: Text(text, style: TextStyle(color: isError ? const Color(0xFFFFB9B9) : const Color(0xFFB6F2D5), fontSize: 12, height: 1.3)),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+      decoration: BoxDecoration(
+        color: isError ? const Color(0xFF3A1020) : const Color(0xFF0F2E24),
+        border: Border.all(color: accent, width: 2),
+      ),
+      child: Text(text, style: Arcade.vt(size: 19, color: isError ? const Color(0xFFFFB9D9) : Arcade.green, height: 1.2)),
     );
   }
 }
@@ -1396,12 +1625,12 @@ Color _colorFor(String? value) => switch (value) {
       'yellow' => yellowCard,
       'green' => greenCard,
       'blue' => blueCard,
-      'wild' => const Color(0xFF282B37),
+      'wild' => const Color(0xFF2A2A55),
       _ => Colors.grey,
     };
 
 Color _avatarColor(String value) {
-  const colors = [redCard, yellowCard, greenCard, blueCard];
+  const colors = [Arcade.cyan, Arcade.yellow, Arcade.pink, Arcade.green, Arcade.purple, Color(0xFFFF9AA2)];
   return colors[value.hashCode.abs() % colors.length];
 }
 

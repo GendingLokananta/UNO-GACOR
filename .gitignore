@@ -1,22 +1,24 @@
-# Node
-server/node_modules/
-server/.env
-server/npm-debug.log*
-
 # Flutter / Dart
-mobile/.dart_tool/
-mobile/.flutter-plugins
-mobile/.flutter-plugins-dependencies
-mobile/.packages
-mobile/build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+mobile/.metadata
 mobile/android/.gradle/
 mobile/android/local.properties
-mobile/android/key.properties
-mobile/android/app/*.jks
-mobile/android/app/*.keystore
 
-# Editors / OS
+# Node.js
+node_modules/
+server/node_modules/
+.env
+*.log
+
+# IDE / OS
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Downloaded local tunnel executable
+tools/cloudflared.exe

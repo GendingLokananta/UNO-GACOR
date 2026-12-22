@@ -1,91 +1,83 @@
-# UNO Gacor — Android + laptop server
+# UNO Gacor
 
-UNO Gacor adalah game kartu multiplayer untuk Android. Aplikasi Flutter terhubung ke server Node.js menggunakan Socket.IO. Satu room dapat menggunakan mode UNO Classic atau UNOLLELE.
+UNO Gacor adalah game kartu multiplayer Flutter dengan mode UNO Classic dan Unollele. Backend multiplayer memakai Node.js + Socket.IO. **Server dan tunnel dijalankan langsung dari laptop host**, bukan dari GitHub Actions.
 
-Nama yang tampil di aplikasi dan launcher Android adalah **UNO Gacor**. Identifier internal Flutter `uno_party` tetap dipertahankan agar import dan proses build yang sudah ada tidak rusak.
+## Menjalankan server di laptop Windows
 
-## Fitur
+### Persiapan pertama
 
-### Sistem bersama
-- Room privat dengan kode 6 karakter.
-- Host memilih mode UNO Classic atau UNOLLELE saat membuat room.
-- 2 sampai 8 pemain per room; host dapat mulai setelah minimal 2 pemain terhubung.
-- Lobby menampilkan mode, kode room, pemain, status koneksi, dan host.
-- Socket.IO realtime, reconnect dan rejoin room.
-- Server menjadi sumber kebenaran untuk validasi kartu, giliran, efek, timer, main ulang, dan pemenang.
-- Setiap HP hanya menerima isi kartu miliknya; isi kartu lawan tetap tersembunyi.
-- Timer 15 detik per giliran untuk kedua mode; jika habis, pemain otomatis mengambil 2 kartu dan gilirannya dilewati.
-- Pemain yang lebih dulu menghabiskan kartu menjadi spectator dan pertandingan berlanjut sampai satu pemain terakhir kalah. Setelah itu, pemain dapat menekan **Main Ulang** di popup tengah untuk membuat pertandingan baru di room dan kode yang sama; minimal dua pemain harus online.
-- Musik latar lobby, musik pertandingan, dan musik lebih intens ketika ada pemain aktif dengan 1–2 kartu tersisa; musik dapat dimatikan dari tombol volume.
+1. Install **Node.js 22 atau lebih baru**: https://nodejs.org/
+2. Pastikan laptop terhubung ke internet.
+3. Ekstrak project ini.
+4. Klik dua kali `START_SERVER.bat` dari folder utama project.
 
-### UNO Classic
-- Deck klasik 108 kartu dan 7 kartu awal per pemain.
-- Angka, Skip, Reverse, Draw Two, Wild, dan Wild Draw Four.
-- Draw, pass turn, dan validasi mengikuti implementasi UNO Classic yang sudah ada.
-- Draw Two / Wild Draw Four tidak dapat ditumpuk.
+Script akan memasang dependency Node.js saat pertama kali dijalankan. Jika `cloudflared` belum ada, script mengunduh executable Windows 64-bit dari rilis resmi Cloudflare ke folder `tools/`.
 
-### UNOLLELE
-- Deck 146 kartu: 100 kartu angka Fire/Water/Grass/Electric/Ground (angka 1–10, masing-masing dua copy), 10 Colorless 10, dan 36 Dragon.
-- Setiap pemain menerima 7 kartu awal.
-- Colorless 10 dapat dimainkan di atas Fire/Water/Grass/Electric/Ground hanya jika nilainya lebih tinggi dari kartu angka di top pile; Colorless 10 juga dapat melawan semua Dragon.
-- Colorless lemah terhadap Fire/Water/Grass/Electric/Ground: kartu elemental apa pun dapat dimainkan di atas Colorless tanpa syarat angka. Dragon tidak dapat dimainkan di atas Colorless.
-- Dragon dapat dimainkan di atas kartu elemental maupun Dragon lain. Di atas Dragon, kartu angka termasuk Colorless dapat dimainkan.
-- Efek Dragon: Skip All (4), Reverse / Switch Direction (4), +2 (4), Reroll 4 (4), Switch tangan (3), +1 untuk semua pemain lain (4), Discard (4), Reset All (1), Revive (4), dan Block (4).
-- Dragon Discard membuang hingga satu kartu dari tangan ke top discard tanpa mengaktifkan efek kartu yang dibuang. Dragon Reset All membuang seluruh tangan setiap pemain aktif lalu setiap pemain aktif, termasuk penggunanya, mengambil 7 kartu; pemenang/spectator dikecualikan. Dragon Revive mengambil satu kartu pilihan dari discard pile. Dragon Block melarang satu elemen hingga giliran kembali ke pemain yang memblokir.
-- Dragon Switch menukar seluruh sisa kartu tangan dengan pemain aktif yang dipilih. Dragon +1 membuat semua pemain aktif selain pengguna kartu mengambil satu kartu.
-- Pemain boleh mengambil satu kartu meski memiliki kartu valid; setelah mengambil, giliran langsung dilewati.
-- Pemain yang menghabiskan kartu menjadi pemenang dan spectator; permainan berlanjut sampai tersisa satu pemain yang dinyatakan kalah.
-- Kartu elemental dan Dragon memiliki desain visual khusus. Meja menampilkan arah putaran searah jarum jam secara default dan berlawanan arah jarum jam setelah Reverse.
+Setelah server dan tunnel berjalan, terminal akan menampilkan URL seperti `https://....trycloudflare.com`. Masukkan URL tersebut ke kolom **ALAMAT SERVER** di aplikasi UNO Gacor. Bagikan URL yang sama ke semua pemain.
 
-## Menjalankan server di Windows
+**Jangan tutup jendela START_SERVER.bat selama bermain.** Server, room, dan tunnel berjalan di laptop host. Ketika jendela dihentikan atau laptop mati/terputus internet, pemain lain tidak bisa tersambung. URL Quick Tunnel berubah saat tunnel dibuat ulang.
 
-1. Install Node.js 22 atau lebih baru.
-2. Ekstrak folder proyek.
-3. Klik dua kali `start-server.bat` (dependency diinstal otomatis saat pertama dijalankan).
-4. Pastikan terminal menunjukkan server berjalan pada port 3000.
-5. Tes endpoint `http://localhost:3000/health`.
+### Menjalankan server saja (tanpa tunnel)
 
-Jangan tutup terminal server selama pertandingan.
+Buka terminal pada folder project, lalu jalankan:
 
-## Bermain melalui Wi-Fi lokal
-
-1. Hubungkan laptop dan HP ke Wi-Fi yang sama.
-2. Jalankan `ipconfig` di laptop dan cari IPv4 adapter Wi-Fi.
-3. Izinkan Node.js di Windows Firewall untuk jaringan Private bila diminta.
-4. Isi URL server di aplikasi, contoh `http://192.168.1.20:3000`.
-5. Semua pemain memasukkan URL server yang sama.
-
-## Bermain melalui internet
-
-1. Jalankan server.
-2. Jalankan `start-tunnel.bat` dengan `cloudflared` terpasang.
-3. Masukkan URL HTTPS `trycloudflare.com` yang ditampilkan ke aplikasi.
-4. Bagikan URL dan kode room kepada teman.
-
-Quick Tunnel bersifat sementara untuk testing; alamat berubah saat tunnel dibuat ulang. Jangan bagikan URL server ke publik.
-
-## Build APK melalui GitHub Actions
-
-1. Push isi proyek ke repository GitHub.
-2. Buka **Actions**.
-3. Pilih **Build Android APK**, lalu **Run workflow**.
-4. Unduh artifact `uno-gacor-android-apk` setelah workflow sukses.
-
-APK release belum memakai signing key khusus; cocok untuk pengujian langsung, bukan publikasi Play Store.
-
-## Tes backend
-
-Di folder `server/` jalankan:
-
-```bash
+```powershell
+cd server
 npm install
-npm test
+npm start
 ```
 
-Tes backend pada build ini mencakup UNO Classic, deck/aturan UNOLLELE, efek Dragon baru, timeout, dan main ulang dalam room yang sama; jalankan `npm test` untuk hasil terkini. Pengujian mencakup transisi giliran dan state untuk beberapa pemain; pengujian Socket.IO live serta APK tetap perlu dijalankan pada lingkungan perangkat/build Flutter.
+Health check: `http://localhost:3000/health`. Untuk bermain melalui jaringan Wi-Fi lokal yang sama, pemain lain dapat memakai alamat IP LAN laptop host dengan port `3000` (pastikan Windows Firewall mengizinkannya). Untuk pemain dari jaringan berbeda, jalankan `START_SERVER.bat` agar tersedia URL tunnel.
 
-## Batasan yang masih ada
+### Menjalankan manual lewat terminal
 
-- Data room disimpan di memori server; restart server menghapus room dan pertandingan.
-- Belum ada akun permanen, matchmaking publik, chat, statistik, leaderboard, bot, atau database persisten.
-- Build dan pengujian UI Android perlu dijalankan melalui Flutter SDK/GitHub Actions; lingkungan penyusunan source ini tidak menyediakan Flutter SDK.
+Jika Node.js dan `cloudflared` sudah terpasang dan tersedia di `PATH`:
+
+```powershell
+cd server
+npm install
+npm run start:tunnel
+```
+
+Atau set `CLOUDFLARED_PATH` ke lokasi `cloudflared.exe` sebelum menjalankan perintah tersebut.
+
+## GitHub Actions
+
+GitHub Actions **tidak menjalankan server mabar**. Actions hanya digunakan untuk dua hal:
+
+- `Server tests`: menjalankan tes backend ketika ada perubahan pada server.
+- `Build Android APK`: membuat APK Android dan menyediakannya di bagian Artifacts.
+
+Upload isi folder project ini ke root repository GitHub, pastikan `.github/`, `mobile/`, dan `server/` berada langsung di root. Push ke branch `main` atau `master`, atau jalankan workflow secara manual dari tab **Actions**.
+
+## Build Android APK
+
+Buka tab **Actions** → **Build Android APK** → **Run workflow**. Setelah selesai, unduh artifact `uno-gacor-android-apk`.
+
+Aplikasi menyimpan alamat server yang dimasukkan pada layar awal. Semua pemain di room yang sama harus memakai URL server yang sama.
+
+## Struktur project
+
+- `mobile/` — aplikasi Flutter Android.
+- `server/` — backend Node.js + Socket.IO dan engine permainan.
+- `START_SERVER.bat` — menjalankan server lokal dan Cloudflare Quick Tunnel di laptop Windows.
+- `.github/workflows/android-apk.yml` — build APK otomatis.
+- `.github/workflows/server-tests.yml` — tes backend otomatis.
+
+## Catatan backend
+
+- Kapasitas room: maksimal 8 pemain.
+- Minimal 2 pemain online untuk memulai permainan.
+- Kode room acak 6 karakter.
+- Pemain yang terputus dapat mencoba masuk kembali selama room masih tersimpan di server.
+- Data room/game disimpan di memori; restart server akan menghapus room dan game aktif.
+- Endpoint health check: `GET /health`; Socket.IO: `/socket.io`.
+- Aplikasi menggunakan WebSocket dan kompatibel dengan Socket.IO 4.x.
+
+## Aturan Unollele yang diterapkan
+
+- Lima elemen: Fire, Water, Grass, Electric, dan Ground.
+- Dua salinan kartu angka setiap elemen dari 0 sampai 9.
+- Sepuluh kartu Colorless 10.
+- Sepuluh efek Dragon: Skip All, Reverse, +2, Reroll 4, Switch Hand, +1 All, Discard, Reset All, Revive, dan Block.
+- Pemain yang menghabiskan kartu menjadi spectator; pemain aktif terakhir kalah.

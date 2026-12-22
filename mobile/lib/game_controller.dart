@@ -10,6 +10,15 @@ class GameController extends ChangeNotifier {
   IO.Socket? _socket;
   String _connectedUrl = '';
 
+  // socket_io_client can build an invalid :0 WebSocket URL when an HTTPS
+  // host has no explicit port. Cloudflare Quick Tunnels use HTTPS :443.
+  String _socketAddress(String address) {
+    final uri = Uri.parse(address);
+    if (uri.scheme == 'https' && !uri.hasPort) return uri.replace(port: 443).toString();
+    if (uri.scheme == 'http' && !uri.hasPort) return uri.replace(port: 80).toString();
+    return address;
+  }
+
   String playerId = '';
   String nickname = '';
   String serverUrl = const String.fromEnvironment('SERVER_URL');
@@ -66,7 +75,7 @@ class GameController extends ChangeNotifier {
 
   Future<void> _ensureConnected() async {
     if (serverUrl.isEmpty) {
-      throw Exception('Isi alamat server laptop terlebih dahulu.');
+      throw Exception('Isi alamat server terlebih dahulu.');
     }
     if (_socket != null && _socket!.connected && _connectedUrl == serverUrl) {
       connected = true;
@@ -77,7 +86,7 @@ class GameController extends ChangeNotifier {
     connected = false;
     final completer = Completer<void>();
     final socket = IO.io(
-      serverUrl,
+      _socketAddress(serverUrl),
       IO.OptionBuilder()
           .setTransports(['websocket'])
           .enableReconnection()
@@ -151,7 +160,7 @@ class GameController extends ChangeNotifier {
     socket.connect();
     await completer.future.timeout(
       const Duration(seconds: 12),
-      onTimeout: () => throw Exception('Waktu koneksi habis. Periksa alamat server dan pastikan server laptop aktif.'),
+      onTimeout: () => throw Exception('Waktu koneksi habis. Periksa alamat server dan pastikan server aktif.'),
     );
   }
 
