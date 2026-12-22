@@ -81,3 +81,13 @@ Aplikasi menyimpan alamat server yang dimasukkan pada layar awal. Semua pemain d
 - Sepuluh kartu Colorless 10.
 - Sepuluh efek Dragon: Skip All, Reverse, +2, Reroll 4, Switch Hand, +1 All, Discard, Reset All, Revive, dan Block.
 - Pemain yang menghabiskan kartu menjadi spectator; pemain aktif terakhir kalah.
+## UI redesign reference
+
+The Flutter UI has been ported to follow the supplied **Redesign UNO Gacor - Final Arcade** HTML artboards.
+The reference canvas is `390 x 844`; `ArcadeCanvas` scales that composition uniformly to the device viewport.
+
+- `mobile/lib/arcade_screens.dart` contains the Home, Server Settings, Lobby, Game Table, Card Info, and game-state overlays.
+- `mobile/lib/arcade_theme.dart` contains the shared arcade palette and Press Start 2P / VT323 typography.
+- `mobile/lib/main.dart` routes the live app through these arcade screens.
+
+The UI is interactive and wired to the existing `GameController`; it is not a static mockup.

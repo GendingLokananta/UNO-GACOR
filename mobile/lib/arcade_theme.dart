@@ -24,7 +24,7 @@ class Arcade {
 
   /// Press Start 2P — judul, tombol, label kartu.
   static TextStyle pixel({double size = 12, Color color = white, double height = 1.5}) =>
-      GoogleFonts.pressStart2P(fontSize: size, color: color, height: height);
+      GoogleFonts.pressStart2p(fontSize: size, color: color, height: height);
 
   /// VT323 — teks isi dan keterangan.
   static TextStyle vt({double size = 20, Color color = white, double height = 1.1}) =>

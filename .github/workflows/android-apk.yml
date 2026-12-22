@@ -136,16 +136,33 @@ jobs:
           done
           exit 1
 
-      - name: Build release APK (retry Maven/Gradle rate limits)
+      - name: Build release APK (retry only transient dependency/network failures)
         working-directory: mobile
         shell: bash
         run: |
-          for attempt in 1 2 3 4; do
-            echo "Build APK attempt ${attempt}/4"
-            if flutter build apk --release; then exit 0; fi
-            if [ "$attempt" -lt 4 ]; then
+          log_file="${RUNNER_TEMP}/uno-gacor-gradle-build.log"
+          for attempt in 1 2 3; do
+            echo "Build APK attempt ${attempt}/3"
+            set +e
+            flutter build apk --release 2>&1 | tee "$log_file"
+            build_status=${PIPESTATUS[0]}
+            set -e
+
+            if [ "$build_status" -eq 0 ]; then
+              exit 0
+            fi
+
+            # Compilation/source errors are deterministic. Retrying them only
+            # wastes runner time and can leave duplicate Gradle file watchers.
+            if ! grep -Eiq '429|Too Many Requests|Could not GET|Could not resolve all artifacts|Read timed out|Connection reset|UnknownHostException|Temporary failure in name resolution' "$log_file"; then
+              echo "Build gagal bukan karena gangguan dependency/network. Tidak mengulang build."
+              exit "$build_status"
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
               delay=$((attempt * 30))
-              echo "Build gagal. Gradle akan dicoba ulang setelah ${delay}s dengan cache dependency yang sudah terunduh."
+              echo "Dependency/network error terdeteksi. Mencoba ulang dalam ${delay}s..."
+              (cd android && ./gradlew --stop) || true
               sleep "$delay"
             fi
           done

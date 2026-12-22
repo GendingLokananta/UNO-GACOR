@@ -183,6 +183,24 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  /// Connects to the configured endpoint so the server settings screen can
+  /// show a real connection status before the player creates or joins a room.
+  Future<void> testConnection() async {
+    if (busy) return;
+    busy = true;
+    notice = '';
+    notifyListeners();
+    try {
+      await _ensureConnected();
+      setNotice('Terhubung ke server');
+    } catch (error) {
+      setNotice(error.toString().replaceFirst('Exception: ', ''), error: true);
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> createRoom({String gameMode = 'classic'}) async {
     await _performBusy(() async {
       await _ensureConnected();

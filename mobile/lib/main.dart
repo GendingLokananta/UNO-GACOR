@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'arcade_theme.dart';
+import 'arcade_screens.dart';
 import 'game_controller.dart';
 import 'music_manager.dart';
 
@@ -20,6 +21,7 @@ const Color blueCard = Color(0xFF38B6FF);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   final controller = GameController();
   await controller.initialize();
   final music = MusicManager(controller);
@@ -42,10 +44,10 @@ class UnoPartyApp extends StatelessWidget {
         animation: controller,
         builder: (context, _) {
           final current = controller.state;
-          if (current == null) return HomeScreen(controller: controller, music: music);
+          if (current == null) return ArcadeHomeScreen(controller: controller, music: music);
           final room = GameController.mapData(current['room']);
-          if (room['status'] == 'lobby') return LobbyScreen(controller: controller, music: music);
-          return GameScreen(controller: controller, music: music);
+          if (room['status'] == 'lobby') return ArcadeLobbyScreen(controller: controller, music: music);
+          return ArcadeGameScreen(controller: controller, music: music);
         },
       ),
     );
