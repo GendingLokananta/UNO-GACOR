@@ -10,15 +10,6 @@ class GameController extends ChangeNotifier {
   IO.Socket? _socket;
   String _connectedUrl = '';
 
-  // socket_io_client can build an invalid :0 WebSocket URL when an HTTPS
-  // host has no explicit port. Cloudflare Quick Tunnels use HTTPS :443.
-  String _socketAddress(String address) {
-    final uri = Uri.parse(address);
-    if (uri.scheme == 'https' && !uri.hasPort) return uri.replace(port: 443).toString();
-    if (uri.scheme == 'http' && !uri.hasPort) return uri.replace(port: 80).toString();
-    return address;
-  }
-
   String playerId = '';
   String nickname = '';
   String serverUrl = const String.fromEnvironment('SERVER_URL');
@@ -75,7 +66,7 @@ class GameController extends ChangeNotifier {
 
   Future<void> _ensureConnected() async {
     if (serverUrl.isEmpty) {
-      throw Exception('Isi alamat server terlebih dahulu.');
+      throw Exception('Isi alamat server laptop terlebih dahulu.');
     }
     if (_socket != null && _socket!.connected && _connectedUrl == serverUrl) {
       connected = true;
@@ -86,7 +77,7 @@ class GameController extends ChangeNotifier {
     connected = false;
     final completer = Completer<void>();
     final socket = IO.io(
-      _socketAddress(serverUrl),
+      serverUrl,
       IO.OptionBuilder()
           .setTransports(['websocket'])
           .enableReconnection()
@@ -160,7 +151,7 @@ class GameController extends ChangeNotifier {
     socket.connect();
     await completer.future.timeout(
       const Duration(seconds: 12),
-      onTimeout: () => throw Exception('Waktu koneksi habis. Periksa alamat server dan pastikan server aktif.'),
+      onTimeout: () => throw Exception('Waktu koneksi habis. Periksa alamat server dan pastikan server laptop aktif.'),
     );
   }
 
@@ -183,23 +174,11 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  /// Connects to the configured endpoint so the server settings screen can
-  /// show a real connection status before the player creates or joins a room.
-  Future<void> testConnection() async {
-    if (busy) return;
-    busy = true;
-    notice = '';
-    notifyListeners();
-    try {
-      await _ensureConnected();
-      setNotice('Terhubung ke server');
-    } catch (error) {
-      setNotice(error.toString().replaceFirst('Exception: ', ''), error: true);
-    } finally {
-      busy = false;
-      notifyListeners();
-    }
-  }
+  /// Cek apakah alamat server bisa dihubungi (tombol SIMPAN di layar Server).
+  Future<void> testServer() => _performBusy(() async {
+        await _ensureConnected();
+        setNotice('Terhubung ke server');
+      });
 
   Future<void> createRoom({String gameMode = 'classic'}) async {
     await _performBusy(() async {

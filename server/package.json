@@ -2,22 +2,20 @@
   "name": "uno-gacor-server",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
-  "description": "Socket.IO multiplayer backend for UNO Gacor and Unollele",
-  "engines": {
-    "node": ">=22.0.0"
-  },
+  "description": "Authoritative multiplayer card-game server for UNO Gacor",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node --env-file-if-exists=.env src/index.js",
-    "dev": "node --env-file-if-exists=.env --watch src/index.js",
-    "test": "node --test test/game-engine.test.js test/socket-server.integration.test.js",
-    "tunnel": "node --env-file-if-exists=.env src/tunnel.js",
-    "start:tunnel": "node --env-file-if-exists=.env src/start-with-tunnel.js"
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
     "socket.io": "^4.8.4"
-  },
-  "devDependencies": {
-    "socket.io-client": "^4.8.4"
   }
 }
