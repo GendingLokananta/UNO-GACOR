@@ -154,6 +154,7 @@ function createGame(players) {
     turnHasDrawn: false,
     drawnCardId: null,
     turnDeadline: Date.now() + TURN_DURATION_MS,
+    startedAt: Date.now(),
   };
 }
 
@@ -189,6 +190,7 @@ function createUnolleleGame(players) {
     turnHasDrawn: false,
     drawnCardId: null,
     turnDeadline: Date.now() + TURN_DURATION_MS,
+    startedAt: Date.now(),
   };
 }
 
@@ -786,7 +788,10 @@ function publicState(room, viewerId) {
   const game = room.game;
   const hand = game.hands[viewerId] || [];
   const currentPlayerTurn = game.currentPlayerId === viewerId;
+  // Waktu main dihitung di server supaya sama di semua HP, lalu berhenti saat selesai.
+  if (room.status === 'finished' && !game.endedAt) game.endedAt = Date.now();
   const commonGameState = {
+    elapsedMs: (game.endedAt || Date.now()) - (game.startedAt || Date.now()),
     currentPlayerId: game.currentPlayerId,
     topCard: game.discard[game.discard.length - 1],
     deckCount: game.deck.length,

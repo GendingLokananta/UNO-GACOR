@@ -41,6 +41,10 @@ jobs:
           p.write_text(s)
           PY
 
+      - name: Apply app icon
+        working-directory: mobile
+        run: cp -r branding/res/. android/app/src/main/res/
+
       - name: Resolve packages
         working-directory: mobile
         run: flutter pub get

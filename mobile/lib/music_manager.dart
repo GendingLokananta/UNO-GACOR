@@ -16,7 +16,7 @@ class MusicManager extends ChangeNotifier {
   String? _lastTopCardId;
   int? _lastDeckCount;
   String? _lastMove;
-  String _activeTrack = 'lobby_theme.wav';
+  String _activeTrack = 'bgm.mp3';
   bool _muted = false;
   bool _ready = false;
 
@@ -59,9 +59,9 @@ class MusicManager extends ChangeNotifier {
       return count is num && count > 0 && count <= 2;
     });
 
-    final nextTrack = isPlaying
-        ? (hasLowHand ? 'tension_theme.wav' : 'game_theme.wav')
-        : 'lobby_theme.wav';
+    // Menu, lobby, dan permainan memakai BGM yang sama. Lagu kritis hanya
+    // selama ada pemain dengan 2 kartu atau kurang.
+    final nextTrack = isPlaying && hasLowHand ? 'critical.mp3' : 'bgm.mp3';
     if (nextTrack == _activeTrack) return;
     _activeTrack = nextTrack;
     if (!_muted && _ready) unawaited(_playActiveTrack());

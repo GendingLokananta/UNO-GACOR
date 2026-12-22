@@ -120,7 +120,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         MusicButton(music: widget.music),
       ]),
-      const SizedBox(height: 28),
+      const SizedBox(height: 18),
+      Center(child: Image.asset('assets/images/logo.jpg', width: 140, height: 140, semanticLabel: 'Logo UNO Gacor')),
+      const SizedBox(height: 16),
       Text(
         'UNO\nGACOR',
         textAlign: TextAlign.center,

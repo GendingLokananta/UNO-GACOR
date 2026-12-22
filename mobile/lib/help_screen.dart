@@ -3,28 +3,44 @@ import 'package:flutter/material.dart';
 import 'cards.dart';
 import 'theme.dart';
 
-const List<(String, String, String)> _classic = [
-  ('1-9', 'KARTU ANGKA', 'Mainkan jika warna atau angka cocok dengan kartu teratas.'),
-  ('SKIP', 'SKIP', 'Melewati giliran pemain berikutnya.'),
-  ('REV', 'REVERSE', 'Membalik arah permainan.'),
-  ('+2', 'DRAW 2', 'Pemain berikutnya mengambil 2 kartu dan kehilangan giliran.'),
-  ('W', 'WILD', 'Pilih warna aktif berikutnya.'),
-  ('+4', 'WILD DRAW 4', 'Pilih warna; pemain berikutnya mengambil 4 kartu dan kehilangan giliran.'),
+const List<(String, String)> _classic = [
+  ('KARTU ANGKA', 'Mainkan jika warna atau angka cocok dengan kartu teratas.'),
+  ('LEWATI (SKIP)', 'Melewati giliran pemain berikutnya.'),
+  ('BALIK ARAH', 'Membalik arah permainan.'),
+  ('AMBIL 2', 'Pemain berikutnya mengambil 2 kartu dan kehilangan giliran.'),
+  ('PILIH WARNA', 'Pilih warna aktif berikutnya.'),
+  ('AMBIL 4 + WARNA', 'Pilih warna; pemain berikutnya mengambil 4 kartu dan kehilangan giliran.'),
 ];
 
-const List<(String, String, String)> _unollele = [
-  ('1-10', 'KARTU ELEMENTAL', 'Angka lebih tinggi di elemen yang sama, atau pakai elemen yang jadi kelemahannya.'),
-  ('10', 'NETRAL 10', 'Lawan Dragon atau elemen berangka di bawah 10. Kalah oleh elemen angka berapa pun.'),
-  ('SKIP', 'SKIP ALL', 'Melewati pemain lain dan mempertahankan giliran.'),
-  ('REV', 'REVERSE', 'Membalik arah permainan.'),
-  ('+2', 'DRAGON +2', 'Pemain berikutnya mengambil 2 kartu dan dilewati.'),
-  ('R4', 'REROLL 4', 'Buang sisa kartu ke deck, kocok, lalu ambil 4 kartu baru.'),
-  ('SWAP', 'SWITCH', 'Tukar seluruh kartu tangan dengan pemain yang dipilih.'),
-  ('+1', '+1 ALL', 'Semua pemain lain mengambil 1 kartu.'),
-  ('DIS', 'DISCARD', 'Buang sampai 1 kartu tanpa mengaktifkan efeknya.'),
-  ('RST', 'RESET ALL', 'Semua pemain aktif membuang tangan lalu ambil 7 kartu.'),
-  ('RVV', 'REVIVE', 'Ambil 1 kartu dari tumpukan buangan.'),
-  ('BLK', 'BLOCK', 'Larang 1 elemen sampai giliranmu kembali.'),
+const List<(String, String)> _unollele = [
+  ('KARTU ELEMENTAL', 'Angka lebih tinggi di elemen yang sama, atau pakai elemen yang jadi kelemahannya.'),
+  ('NETRAL 10', 'Lawan Dragon atau elemen berangka di bawah 10. Kalah oleh elemen angka berapa pun.'),
+  ('LEWATI SEMUA', 'Melewati pemain lain dan mempertahankan giliran.'),
+  ('BALIK ARAH', 'Membalik arah permainan.'),
+  ('DRAGON +2', 'Pemain berikutnya mengambil 2 kartu dan dilewati.'),
+  ('ACAK 4', 'Buang sisa kartu ke deck, kocok, lalu ambil 4 kartu baru.'),
+  ('TUKAR', 'Tukar seluruh kartu tangan dengan pemain yang dipilih.'),
+  ('+1 SEMUA', 'Semua pemain lain mengambil 1 kartu.'),
+  ('BUANG', 'Buang sampai 1 kartu tanpa mengaktifkan efeknya.'),
+  ('RESET', 'Semua pemain aktif membuang tangan lalu ambil 7 kartu.'),
+  ('PUNGUT', 'Ambil 1 kartu dari tumpukan buangan.'),
+  ('BLOKIR', 'Larang 1 elemen sampai giliranmu kembali.'),
+];
+
+Map<String, dynamic> _c(String color, String value) => {'color': color, 'value': value};
+Map<String, dynamic> _d(String effect) => {'type': 'dragon', 'element': 'dragon', 'effect': effect};
+Map<String, dynamic> _n(String element, int number) => {'type': 'number', 'element': element, 'number': number};
+
+final List<Map<String, dynamic>> _classicSamples = [
+  _c('red', '7'), _c('blue', 'skip'), _c('green', 'reverse'), _c('yellow', 'draw2'),
+  _c('wild', 'wild'), _c('wild', 'wild_draw4'),
+];
+
+final List<Map<String, dynamic>> _unolleleSamples = [
+  _n('fire', 7), _n('colorless', 10),
+  for (final effect in ['skip', 'switch_direction', 'draw_two', 'reroll', 'switch_hand',
+      'draw_one_all', 'discard', 'reset_all', 'revive', 'block'])
+    _d(effect),
 ];
 
 class HelpScreen extends StatefulWidget {
@@ -74,18 +90,16 @@ class _HelpScreenState extends State<HelpScreen> {
                     color: panelColor,
                     padding: const EdgeInsets.all(8),
                     child: Row(children: [
-                      Container(
-                        width: 48,
-                        height: 44,
-                        alignment: Alignment.center,
-                        color: _unolleleTab ? elementColor(index == 1 ? 'colorless' : 'dragon') : redCard,
-                        child: Text(entry.$1, style: pixel(9)),
+                      CardFace(
+                        card: (_unolleleTab ? _unolleleSamples : _classicSamples)[index],
+                        width: 64,
+                        height: 96,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(entry.$2, style: body(20, yellow)),
-                          Text(entry.$3, style: body(19)),
+                          Text(entry.$1, style: body(20, yellow)),
+                          Text(entry.$2, style: body(19)),
                         ]),
                       ),
                     ]),

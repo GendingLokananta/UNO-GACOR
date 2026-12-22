@@ -301,7 +301,27 @@ class GameScreen extends StatelessWidget {
     final lastMove = game['lastMove']?.toString() ?? '';
     final currentColor = game['currentColor']?.toString();
 
+    // Tidak punya kartu yang cocok: satu-satunya langkah adalah ambil kartu.
+    final mustDraw = myTurn && playable.isEmpty && game['canDraw'] == true;
+
     final actions = <Widget>[
+      if (mustDraw)
+        Blink(
+          builder: (on) => PixelButton(
+            height: 52,
+            color: on ? yellow : pink,
+            border: Colors.white,
+            shadow: cyan,
+            onTap: controller.drawCard,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text('AMBIL KARTU!', style: pixel(15, bgColor)),
+              ),
+            ),
+          ),
+        ),
       if (myTurn && game['turnHasDrawn'] == true)
         PixelButton(height: 52, onTap: controller.passTurn, child: Text('LEWATI >>', style: pixel(12))),
       if (playing && !spectator && pending == controller.myId)
@@ -338,9 +358,11 @@ class GameScreen extends StatelessWidget {
     } else if (!myTurn) {
       hint = 'Tunggu giliranmu.';
     } else if (playable.isEmpty) {
-      hint = 'Tidak ada yang cocok. Ambil dari tumpukan.';
+      hint = 'Tidak ada yang cocok.';
     } else {
-      hint = 'Ketuk kartu yang naik, atau ambil dari tumpukan.';
+      hint = hand.length > 4
+          ? 'Ketuk kartu yang naik. Geser untuk lihat semua.'
+          : 'Ketuk kartu yang naik, atau ambil dari tumpukan.';
     }
 
     final handArea = spectator
@@ -385,7 +407,13 @@ class GameScreen extends StatelessWidget {
             child: Column(children: [
               Text(isUnollele ? 'UNOLLELE' : 'UNO GACOR',
                   style: pixel(12, isUnollele ? const Color(0xFFD3B0FF) : Colors.white)),
-              Text('ROOM ${room['code'] ?? ''}', style: body(18, dim)),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Text('ROOM ${room['code'] ?? ''}', style: body(18, dim)),
+                const SizedBox(width: 10),
+                const Icon(Icons.timer_sharp, size: 15, color: cyan),
+                const SizedBox(width: 3),
+                PlayClock(elapsedMs: (game['elapsedMs'] as num?)?.toInt(), running: playing),
+              ]),
             ]),
           ),
           MusicButton(music: music),
@@ -442,18 +470,35 @@ class GameScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  PixelButton(
-                    width: 56,
-                    height: 82,
-                    border: Colors.white,
-                    tooltip: 'Ambil kartu',
-                    onTap: myTurn && game['canDraw'] == true ? controller.drawCard : null,
-                    child: Text('AMBIL\n${game['deckCount'] ?? 0}', textAlign: TextAlign.center, style: pixel(8)),
-                  ),
+                  if (mustDraw)
+                    Blink(
+                      builder: (on) => PixelButton(
+                        width: 56,
+                        height: 82,
+                        color: on ? yellow : pink,
+                        border: Colors.white,
+                        shadow: on ? pink : yellow,
+                        tooltip: 'Ambil kartu',
+                        onTap: controller.drawCard,
+                        child: Text('AMBIL\n${game['deckCount'] ?? 0}',
+                            textAlign: TextAlign.center, style: pixel(8, bgColor)),
+                      ),
+                    )
+                  else
+                    PixelButton(
+                      width: 56,
+                      height: 82,
+                      border: Colors.white,
+                      tooltip: 'Ambil kartu',
+                      onTap: myTurn && game['canDraw'] == true ? controller.drawCard : null,
+                      child: Text('AMBIL\n${game['deckCount'] ?? 0}', textAlign: TextAlign.center, style: pixel(8)),
+                    ),
                   const SizedBox(width: 10),
                   CardFace(card: top, width: 72, height: 106),
                 ]),
                 const SizedBox(height: 6),
+                if (mustDraw)
+                  Text('GAK ADA YANG COCOK!', textAlign: TextAlign.center, style: body(18, yellow)),
                 // Setelah kartu Wild, warna aktif berbeda dari warna kartu teratas.
                 if (!isUnollele && top['color'] == 'wild' && currentColor != null && currentColor != 'wild')
                   Row(mainAxisSize: MainAxisSize.min, children: [
@@ -479,7 +524,7 @@ class GameScreen extends StatelessWidget {
           active: playing,
         ),
         const SizedBox(height: 6),
-        SizedBox(height: 108, child: handArea),
+        SizedBox(height: 132, child: handArea),
         const SizedBox(height: 6),
         SizedBox(
           height: 57,
@@ -529,7 +574,7 @@ class GameScreen extends StatelessWidget {
                       ]),
                     ),
             ),
-            if (finished) Positioned.fill(child: _gameOver(winnerIds, game['loserId']?.toString(), players, nameOf)),
+            if (finished) Positioned.fill(child: _gameOver(winnerIds, game['loserId']?.toString(), players, nameOf, (game['elapsedMs'] as num?)?.toInt())),
           ]),
         ),
       ),
@@ -573,6 +618,7 @@ class GameScreen extends StatelessWidget {
     String? loserId,
     List<Map<String, dynamic>> players,
     String Function(String) nameOf,
+    int? elapsedMs,
   ) {
     final ranking = [...winnerIds, if (loserId != null && !winnerIds.contains(loserId)) loserId];
     final online = players.where((p) => p['connected'] == true).length;
@@ -596,6 +642,8 @@ class GameScreen extends StatelessWidget {
               Text('GAME OVER', textAlign: TextAlign.center, style: pixel(22, const Color(0xFFFF6B8A))),
               const SizedBox(height: 12),
               Text(title, textAlign: TextAlign.center, style: body(28)),
+              if (elapsedMs != null)
+                Text('Lama main ${clockText(elapsedMs)}', textAlign: TextAlign.center, style: body(21, cyan)),
               const Divider(color: cyan, thickness: 2, height: 24),
               for (var i = 0; i < ranking.length; i++) Text('${i + 1}. ${nameOf(ranking[i])}', style: body(22)),
               const Divider(color: cyan, thickness: 2, height: 24),
@@ -866,4 +914,90 @@ class _TurnBarState extends State<TurnBar> {
       SizedBox(width: 36, child: Text('${seconds}s', textAlign: TextAlign.right, style: body(19, color))),
     ]);
   }
+}
+
+String clockText(int ms) {
+  final total = ms ~/ 1000;
+  String two(int n) => n.toString().padLeft(2, '0');
+  final hours = total ~/ 3600;
+  final rest = '${two(total % 3600 ~/ 60)}:${two(total % 60)}';
+  return hours > 0 ? '$hours:$rest' : rest;
+}
+
+/// Lama permainan. [elapsedMs] datang dari server; di antara pembaruan
+/// dihitung sendiri supaya jam terus berjalan.
+class PlayClock extends StatefulWidget {
+  const PlayClock({super.key, required this.elapsedMs, required this.running});
+  final int? elapsedMs;
+  final bool running;
+
+  @override
+  State<PlayClock> createState() => _PlayClockState();
+}
+
+class _PlayClockState extends State<PlayClock> {
+  Timer? _ticker;
+  DateTime _anchor = DateTime.now();
+
+  void _sync() => _anchor = DateTime.now().subtract(Duration(milliseconds: widget.elapsedMs ?? 0));
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+    _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (mounted && widget.running) setState(() {});
+    });
+  }
+
+  @override
+  void didUpdateWidget(PlayClock old) {
+    super.didUpdateWidget(old);
+    if (old.elapsedMs != widget.elapsedMs) _sync();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final server = widget.elapsedMs;
+    if (server == null) return Text('--:--', style: body(18, dim));
+    final ms = widget.running ? DateTime.now().difference(_anchor).inMilliseconds : server;
+    return Text(clockText(ms), style: body(18, cyan));
+  }
+}
+
+/// Kedip bergantian untuk menarik perhatian. Diam jika animasi dimatikan di HP.
+class Blink extends StatefulWidget {
+  const Blink({super.key, required this.builder});
+  final Widget Function(bool on) builder;
+
+  @override
+  State<Blink> createState() => _BlinkState();
+}
+
+class _BlinkState extends State<Blink> {
+  Timer? _ticker;
+  bool _on = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = Timer.periodic(const Duration(milliseconds: 450), (_) {
+      if (mounted && !MediaQuery.of(context).disableAnimations) setState(() => _on = !_on);
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_on);
 }

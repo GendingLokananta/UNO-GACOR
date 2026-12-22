@@ -38,22 +38,34 @@ Color elementColor(String element) => switch (element) {
     };
 
 String elementName(String element) => switch (element) {
-      'electric' => 'VOLT',
+      'fire' => 'API',
+      'water' => 'AIR',
+      'grass' => 'DAUN',
+      'electric' => 'LISTRIK',
+      'ground' => 'TANAH',
       'colorless' => 'NETRAL',
       _ => element.toUpperCase(),
     };
 
-const Map<String, String> dragonShort = {
-  'skip': 'SKIP',
-  'switch_direction': 'REV',
-  'draw_two': '+2',
-  'reroll': 'R4',
-  'switch_hand': 'SWAP',
-  'draw_one_all': '+1',
-  'discard': 'DIS',
-  'reset_all': 'RST',
-  'revive': 'RVV',
-  'block': 'BLK',
+/// Judul dan penjelasan singkat yang tercetak di kartu Dragon.
+const Map<String, (String, String)> dragonFace = {
+  'skip': ('LEWATI', 'SEMUA\nLAWAN'),
+  'switch_direction': ('BALIK', 'ARAH\nMAIN'),
+  'draw_two': ('+2', 'BERIKUT\nAMBIL 2'),
+  'reroll': ('ACAK 4', 'GANTI\nKARTUMU'),
+  'switch_hand': ('TUKAR', 'KARTU\nTANGAN'),
+  'draw_one_all': ('+1', 'SEMUA\nLAWAN'),
+  'discard': ('BUANG', '1 KARTU\nTANGAN'),
+  'reset_all': ('RESET', 'SEMUA\nJADI 7'),
+  'revive': ('PUNGUT', 'DARI\nBUANGAN'),
+  'block': ('BLOKIR', '1\nELEMEN'),
+};
+
+const Map<String, String> _colorNames = {
+  'red': 'MERAH',
+  'yellow': 'KUNING',
+  'green': 'HIJAU',
+  'blue': 'BIRU',
 };
 
 const Map<String, String> dragonNames = {
@@ -77,7 +89,16 @@ String cardLabel(Map<String, dynamic> card) {
   if (isElementCard(card)) {
     return '${elementName(card['element']?.toString() ?? 'colorless')} ${card['number'] ?? ''}';
   }
-  return '${card['color'] ?? ''} ${card['value'] ?? ''}';
+  final color = _colorNames[card['color']] ?? 'BEBAS';
+  final value = switch (card['value']?.toString()) {
+    'skip' => 'Lewati',
+    'reverse' => 'Balik arah',
+    'draw2' => 'Ambil 2',
+    'wild' => 'Pilih warna',
+    'wild_draw4' => 'Ambil 4 dan pilih warna',
+    final other => other ?? '',
+  };
+  return '$color $value';
 }
 
 class _ShapePainter extends CustomPainter {
@@ -127,8 +148,10 @@ class ShapeIcon extends StatelessWidget {
       CustomPaint(size: Size.square(size), painter: _ShapePainter(shape, color));
 }
 
+/// Kartu: nama warna/elemen di atas, angka atau efek di tengah, arti di bawah.
+/// Digambar pada ukuran 80x120 lalu diskalakan sesuai kebutuhan.
 class CardFace extends StatelessWidget {
-  const CardFace({super.key, required this.card, this.width = 62, this.height = 94, this.active = true});
+  const CardFace({super.key, required this.card, this.width = 80, this.height = 120, this.active = true});
   final Map<String, dynamic> card;
   final double width;
   final double height;
@@ -136,55 +159,105 @@ class CardFace extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String value;
-    final Color color;
-    final Widget mark;
-    if (card.isEmpty) {
-      value = '?';
-      color = wildCard;
-      mark = const SizedBox.shrink();
-    } else if (isElementCard(card)) {
+    var name = '';
+    var color = wildCard;
+    String? big = '?';
+    IconData? icon;
+    var note = '';
+    CardShape? shape;
+
+    if (card.isNotEmpty && isElementCard(card)) {
       final element = card['element']?.toString() ?? 'colorless';
-      final isDragon = card['type'] == 'dragon' || element == 'dragon';
-      value = isDragon ? (dragonShort[card['effect']] ?? 'D') : '${card['number'] ?? ''}';
-      color = elementColor(isDragon ? 'dragon' : element);
-      final ink = color.computeLuminance() > .4 ? bgColor : Colors.white;
-      mark = Text(isDragon ? 'DRAGON' : elementName(element), style: body(width * .27, ink));
-    } else {
-      final raw = card['value']?.toString() ?? '?';
-      value = switch (raw) {
-        'wild' => 'W',
-        'wild_draw4' => '+4',
-        'draw2' => '+2',
-        'reverse' => 'REV',
-        'skip' => 'SKIP',
-        _ => raw,
-      };
-      color = classicColor(card['color']?.toString());
-      final ink = color.computeLuminance() > .4 ? bgColor : Colors.white;
-      mark = ShapeIcon(shapeForColor(card['color']?.toString()), size: width * .34, color: ink);
+      if (card['type'] == 'dragon' || element == 'dragon') {
+        final face = dragonFace[card['effect']] ?? ('?', '');
+        name = 'DRAGON';
+        color = elementColor('dragon');
+        big = face.$1;
+        note = face.$2;
+      } else {
+        name = elementName(element);
+        color = elementColor(element);
+        big = '${card['number'] ?? ''}';
+        note = 'ANGKA';
+      }
+    } else if (card.isNotEmpty) {
+      final key = card['color']?.toString();
+      name = _colorNames[key] ?? 'BEBAS';
+      color = classicColor(key);
+      shape = shapeForColor(key);
+      switch (card['value']?.toString()) {
+        case 'skip':
+          big = null;
+          icon = Icons.block_sharp;
+          note = 'LEWATI';
+        case 'reverse':
+          big = null;
+          icon = Icons.swap_horiz_sharp;
+          note = 'BALIK\nARAH';
+        case 'draw2':
+          big = '+2';
+          note = 'AMBIL 2';
+        case 'wild':
+          big = null;
+          icon = Icons.palette_sharp;
+          note = 'PILIH\nWARNA';
+        case 'wild_draw4':
+          big = '+4';
+          note = 'AMBIL 4\n+ WARNA';
+        default:
+          big = card['value']?.toString() ?? '?';
+      }
     }
+
     final ink = color.computeLuminance() > .4 ? bgColor : Colors.white;
-    return Container(
+    final shapeValue = shape;
+    return SizedBox(
       width: width,
       height: height,
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: color,
-        border: Border.all(color: active ? Colors.white : const Color(0xFF5A5A80), width: 3),
-      ),
-      child: Column(children: [
-        SizedBox(
-          height: height * .36,
-          width: double.infinity,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topLeft,
-            child: Text(value, style: pixel(width * .27, ink)),
+      child: FittedBox(
+        child: Container(
+          width: 80,
+          height: 120,
+          decoration: BoxDecoration(
+            color: color,
+            border: Border.all(color: active ? Colors.white : const Color(0xFF5A5A80), width: 3),
           ),
+          child: Column(children: [
+            Container(
+              height: 22,
+              width: double.infinity,
+              color: const Color(0xFF0B0B1A),
+              alignment: Alignment.center,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (shapeValue != null) ...[ShapeIcon(shapeValue, size: 9), const SizedBox(width: 4)],
+                Text(name, style: body(18)),
+              ]),
+            ),
+            Expanded(
+              child: Center(
+                child: icon != null
+                    ? Icon(icon, size: 40, color: ink)
+                    : Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(big ?? '',
+                              style: pixel((big?.length ?? 0) > 2 ? 11 : 28, ink)),
+                        ),
+                      ),
+              ),
+            ),
+            SizedBox(
+              height: 40,
+              child: Center(
+                child: note.isEmpty && shapeValue != null
+                    ? ShapeIcon(shapeValue, size: 24, color: ink)
+                    : Text(note, textAlign: TextAlign.center, maxLines: 2, style: body(18, ink).copyWith(height: .95)),
+              ),
+            ),
+          ]),
         ),
-        Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: mark))),
-      ]),
+      ),
     );
   }
 }
