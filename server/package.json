@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
-    "test": "node --test",
+    "test": "node --test test/game-engine.test.js test/socket-server.integration.test.js",
     "tunnel": "node --env-file-if-exists=.env src/tunnel.js",
     "start:tunnel": "node --env-file-if-exists=.env src/start-with-tunnel.js"
   },

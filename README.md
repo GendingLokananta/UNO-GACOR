@@ -45,14 +45,14 @@ Atau set `CLOUDFLARED_PATH` ke lokasi `cloudflared.exe` sebelum menjalankan peri
 
 GitHub Actions **tidak menjalankan server mabar**. Actions hanya digunakan untuk dua hal:
 
-- `Server tests`: menjalankan tes backend ketika ada perubahan pada server.
+- `Server tests`: menjalankan hanya tes ESM aktif (`game-engine.test.js` dan `socket-server.integration.test.js`), sehingga file tes CommonJS lama yang mungkin tertinggal di repository tidak ikut dijalankan.
 - `Build Android APK`: membuat APK Android dan menyediakannya di bagian Artifacts.
 
 Upload isi folder project ini ke root repository GitHub, pastikan `.github/`, `mobile/`, dan `server/` berada langsung di root. Push ke branch `main` atau `master`, atau jalankan workflow secara manual dari tab **Actions**.
 
 ## Build Android APK
 
-Buka tab **Actions** → **Build Android APK** → **Run workflow**. Setelah selesai, unduh artifact `uno-gacor-android-apk`.
+Buka tab **Actions** → **Build Android APK** → **Run workflow**. Setelah selesai, unduh artifact `uno-gacor-android-apk`. Workflow memakai Flutter 3.50.3, cache Gradle/pub, mirror Maven Central wilayah Asia, unduhan Gradle yang dibatasi paralel, dan retry untuk gangguan jaringan sementara (termasuk HTTP 429).
 
 Aplikasi menyimpan alamat server yang dimasukkan pada layar awal. Semua pemain di room yang sama harus memakai URL server yang sama.
 
